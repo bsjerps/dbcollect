@@ -24,7 +24,7 @@ def get_acct_files():
 def parse_pacct(args, path):
     """Parse a binary linux accounting file using "sa". Uncompress .gz files first"""
     jpcmd = JSONPlusCommand(args, cmd=None)
-    jpcmd.name = 'cmd_root/sa-{0}.jsonp'.format(os.path.basename(path))
+    jpcmd.name = f'cmd_root/sa-{os.path.basename(path)}.jsonp'
 
     fileinfo = FileInfo(path)
     jpcmd.set('fileinfo', fileinfo.dict)
@@ -91,7 +91,7 @@ def get_accounting(args, rootqueue):
     try:
         # Process accounting files
         for path in get_acct_files():
-            msg = 'Processing accounting file %s' % path
+            msg = f'Processing accounting file {path}'
             progress.message(msg)
             jf = parse_pacct(args, path)
             rootqueue.put(jf, timeout=ROOTQUEUE_TIMEOUT)
@@ -109,7 +109,7 @@ def run_root_commands(args, rootqueue):
     progress = Progress(args)
     for tag, cmd in linux_config['rootcommands'].items():
         jp = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        jp.name = 'cmd_root/{0}.jsonp'.format(tag)
+        jp.name = f'cmd_root/{tag}.jsonp'
         rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
 
     progress.clear()

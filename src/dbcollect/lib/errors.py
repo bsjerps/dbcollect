@@ -128,7 +128,7 @@ class ErrorHelp():
             print(helptxt)
 
         except AttributeError:
-            print('No help message available for error {0}'.format(err))
+            print(f'No help message available for error {err}')
 
     W001 =  "A subprocess was aborted due to a keyboard interrupt (CTRL-C).\n\n" \
             "Solution:\n\nIf dbcollect was aborted, restart it with the correct parameters."

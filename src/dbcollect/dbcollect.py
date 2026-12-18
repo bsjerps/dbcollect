@@ -28,12 +28,12 @@ logging.basicConfig(level=logging.DEBUG, format="%(levelname)-8s: %(message)s", 
 
 def printversion():
     """Show version information"""
-    print ('Author:    {0}'.format(versioninfo['author']))
-    print ('Copyright: {0}'.format(versioninfo['copyright']))
-    print ('License:   {0}'.format(versioninfo['license']))
-    print ('Version:   {0}'.format(versioninfo['version']))
-    print ('Builddate: {0}'.format(buildinfo['builddate']))
-    print ('Buildhash: {0}'.format(buildinfo['buildhash']))
+    print(f'Author:    {versioninfo["author"]}')
+    print(f'Copyright: {versioninfo["copyright"]}')
+    print(f'License:   {versioninfo["license"]}')
+    print(f'Version:   {versioninfo["version"]}')
+    print(f'Builddate: {buildinfo["builddate"]}')
+    print(f'Buildhash: {buildinfo["buildhash"]}')
 
 def main():
     def formatter(prog):
@@ -79,7 +79,7 @@ def main():
     args = parser.parse_args()
 
     if not (args.quiet or args.script or args.complete or args.error):
-        print('dbcollect {0} - collect Oracle AWR/Statspack, database and system info'.format(versioninfo['version']))
+        print(f'dbcollect {versioninfo["version"]} - collect Oracle AWR/Statspack, database and system info')
         sys.stdout.flush()
 
     if args.version:

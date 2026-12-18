@@ -28,17 +28,15 @@ class Job():
     def filename(self):
         """Return the filename to be stored in the archive"""
         ext = 'html' if self.reptype == 'awr' else 'txt'
-        return '{0}_{1}_{2}_{3}_{4}_{5}_{6}.{7}'.format(self.sid, self.dbid, self.instnum, self.reptype, self.beginsnap, self.endsnap, self.begintime, ext)
+        return f'{self.sid}_{self.dbid}_{self.instnum}_{self.reptype}_{self.beginsnap}_{self.endsnap}_{self.begintime}.{ext}'
 
     @property
     def query(self):
         """Return the SQLPlus query to generate the AWR or Statspack report"""
         if self.reptype == 'sp':
-            return 'set term off escape off\ndefine begin_snap={beginsnap}\ndefine end_snap={endsnap}\ndefine report_name={filename}\n@?/rdbms/admin/spreport'.format(
-                beginsnap=self.beginsnap, endsnap=self.endsnap, filename=self.filename)
+            return f'set term off escape off\ndefine begin_snap={self.beginsnap}\ndefine end_snap={self.endsnap}\ndefine report_name={self.filename}\n@?/rdbms/admin/spreport'
 
-        return 'SELECT output FROM table (dbms_workload_repository.awr_report_html({dbid},{inst},{beginsnap},{endsnap}));\n'.format(
-            dbid=self.dbid, inst=self.instnum, beginsnap=self.beginsnap, endsnap=self.endsnap)
+        return f'SELECT output FROM table (dbms_workload_repository.awr_report_html({self.dbid},{self.instnum},{self.beginsnap},{self.endsnap}));\n'
 
 class Instance():
     """Oracle Instance with SQL*Plus, scripts and other methods"""
@@ -91,7 +89,7 @@ class Instance():
             proc.stdin.write("SET tab off feedback off verify off heading off lines 1000 pages 0 trims on\n")
         out, _ = proc.communicate(sql)
         if proc.returncode:
-            logging.debug('SQL*Plus output for query {0}.sql:\n{1}'.format(name, out))
+            logging.debug('SQL*Plus output for query %s.sql:\n%s', name, out)
             raise SQLPlusError(Errors.E041, self.sid, proc.returncode)
         return out.strip()
 
@@ -100,16 +98,16 @@ class Instance():
         if args.no_awr:
             return
         if not self.status == 'OPEN':
-            logging.info('Instance {0} not open, continue...'.format(self.sid))
+            logging.info('Instance %s not open, continue...', self.sid)
             return
 
         if args.statspack and self.spusage > 0:
             reptype = 'sp'
-            logging.info('{0}: Statspack requested'.format(self.sid))
+            logging.info('%s: Statspack requested', self.sid)
 
         elif self.awrusage > 0:
             reptype = 'awr'
-            logging.info('{0}: AWR usage detected, generating reports '.format(self.sid))
+            logging.info('%s: AWR usage detected, generating reports ', self.sid)
 
         elif args.license_ok:
             reptype = 'awr'
@@ -117,7 +115,7 @@ class Instance():
 
         elif self.spusage > 0:
             reptype = 'sp'
-            logging.info('{0}: No awr, Statspack detected'.format(self.sid))
+            logging.info('%s: No awr, Statspack detected', self.sid)
 
         else:
             raise ReportingError(Errors.E021 % self.sid)
@@ -125,7 +123,7 @@ class Instance():
         inc_rac  = '0' if args.no_rac  else '1'
         inc_stby = '0' if args.no_stby else '1'
         inc_pack = '1' if args.license_ok else '0'
-        header = 'define days = {0}\ndefine end_days = {1}\ndefine inc_rac = {2}\ndefine inc_stby = {3}\ndefine inc_pack = {4}\n'.format(args.days, args.end_days, inc_rac, inc_stby, inc_pack)
+        header = f'define days = {args.days}\ndefine end_days = {args.end_days}\ndefine inc_rac = {inc_rac}\ndefine inc_stby = {inc_stby}\ndefine inc_pack = {inc_pack}\n'
         if reptype == 'awr':
             data   = self.script('getawrs', header=header)
         elif reptype == 'sp':

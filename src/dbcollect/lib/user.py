@@ -59,7 +59,7 @@ def check_zipapp():
 
     except (OSError,IOError):
         ziploc = os.path.realpath(sys.path[0])
-        raise CustomException('Cannot read dbcollect package %s, exiting...' % ziploc)
+        raise CustomException(f'Cannot read dbcollect package {ziploc}, exiting...')
 
 def drop_user(user):
     """Drops user privileges from root to the given user"""

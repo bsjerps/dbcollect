@@ -32,7 +32,7 @@ def nmon_info(archive, args):
 def host_info(archive, args):
     """Get OS and run the corresponding OS/SAR module"""
     system = platform.system()
-    logging.info('Collecting OS info ({0})'.format(system))
+    logging.info('Collecting OS info (%s)', system)
 
     if args.nmon:
         nmon_info(archive, args)

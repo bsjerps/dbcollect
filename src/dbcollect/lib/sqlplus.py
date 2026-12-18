@@ -24,10 +24,10 @@ def sqlplus(orahome, sid, connectstring, tmpdir, quiet=False, timeout=None):
 
     if connectstring:
         cmd  = [sqlplus_bin, '-S', '-L', connectstring]
-        msg  = '%s: executing "%s"' % (sid, ' '.join(cmd[:-1]) + ' <connectstring>')
+        msg  = f'{sid}: executing "{" ".join(cmd[:-1])} <connectstring>"'
     else:
         cmd  = [sqlplus_bin, '-S', '-L', '/', 'as', 'sysdba']
-        msg  = '%s: executing "%s"' % (sid, ' '.join(cmd))
+        msg  = f'{sid}: executing "{" ".join(cmd)}"'
 
     if timeout is not None:
         if os.path.exists('/usr/bin/timeout'):
@@ -42,7 +42,7 @@ def sqlplus(orahome, sid, connectstring, tmpdir, quiet=False, timeout=None):
         stdout = PIPE
 
     try:
-        logging.debug(msg)
+        logging.debug('%s', msg)
         proc = popen(cmd, cwd=tmpdir, bufsize=0, env=env, stdin=PIPE, stdout=stdout, stderr=STDOUT)
         return proc
 

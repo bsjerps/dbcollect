@@ -22,32 +22,32 @@ class Archive():
         self.prefix = os.uname()[1]
         self.path   = self.filename(args)
 
-        logging.info('Zip file is {0}'.format(self.path))
+        logging.info('Zip file is %s', self.path)
 
         if os.path.exists(self.path):
             logging.info('Overwriting previous zip file')
 
         self.zip = ZipFile(self.path,'w', ZIP_DEFLATED, allowZip64=True)
 
-        comment = 'dbcollect version={0} hostname={1}'.format(versioninfo['version'], self.prefix)
+        comment = f'dbcollect version={versioninfo["version"]} hostname={self.prefix}'
         self.zip.comment = comment.encode('utf-8')
 
     def filename(self, args):
-        # return the complete path to the zip file
+        """return the complete path to the zip file"""
         if args.filename:
             if not args.filename.endswith('.zip'):
                 args.filename += '.zip'
             return os.path.join('/tmp', args.filename)
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-        return os.path.join('/tmp', 'dbcollect-{0}-{1}.zip'.format(self.prefix, timestamp))
+        return os.path.join('/tmp', f'dbcollect-{self.prefix}-{timestamp}.zip')
 
     def __del__(self):
         if hasattr(self, 'zip'):
             self.zip.close()
 
     def store(self, path, tag=None, ignore=False):
-        # Store an existing file in the archive. Ignore OS errors if ignore flag is set
+        """Store an existing file in the archive. Ignore OS errors if ignore flag is set"""
         if tag:
             fulltag = os.path.join(self.prefix, tag)
 

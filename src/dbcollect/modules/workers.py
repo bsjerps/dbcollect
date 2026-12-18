@@ -31,7 +31,7 @@ class Session():
 
     @property
     def logfile(self):
-        return os.path.join(self.tempdir, 'log', "{0}_sqlplus_{1}.log".format(self.sid, self.proc.pid))
+        return os.path.join(self.tempdir, 'log', f'{self.sid}_sqlplus_{self.proc.pid}.log')
 
     def send(self, s):
         """Send command to SQLPlus and log to logfile"""
@@ -45,22 +45,22 @@ class Session():
         # Restart SQLPlus if needed
         self.proc.poll()
         if self.proc.returncode is not None:
-            logging.debug('rc={0}, Starting new SQLPlus process'.format(self.proc.returncode))
+            logging.debug('rc=%s, Starting new SQLPlus process', self.proc.returncode)
             self.proc = self.instance.sqlplus(quiet=True)
             self.proc.stdin.write('WHENEVER SQLERROR EXIT SQL.SQLCODE\n')
 
         # Setup paths and record start time
         spoolfile = os.path.join(self.tempdir, filename or 'out.txt')
-        statfile  = os.path.join(self.tempdir, '{0}_status'.format(self.proc.pid))
+        statfile  = os.path.join(self.tempdir, f'{self.proc.pid}_status')
         starttime = time.time()
 
         # Send commands to SQLPlus
         if header is not None:
             self.send(header)
-        self.send('SPOOL {0}\n'.format(filename or 'out.txt'))
+        self.send(f'SPOOL {filename or "out.txt"}\n')
         self.send(query)
         self.send('\nSPOOL OFF\n')
-        self.send('HOST touch {0}\n'.format(statfile))
+        self.send(f'HOST touch {statfile}\n')
 
         # Wait for the status file to appear and check for errors or timeouts
         while not os.path.exists(statfile):
@@ -116,7 +116,7 @@ class Session():
 
     def dbinfo(self):
         """ Run DBInfo scripts"""
-        logging.info('{0}: Running dbinfo scripts'.format(self.sid))
+        logging.info('%s: Running dbinfo scripts', self.sid)
 
         progress = Progress(self.args)
         header   = get_pkg_resource('sql', 'dbinfo/header.sql')
@@ -126,12 +126,12 @@ class Session():
                 logging.debug('%s: Skipping dbinfo script %s (--skip-sql)', self.sid, scriptname)
                 continue
 
-            msg = '{0}: Running dbinfo script {1}'.format(self.sid, scriptname)
+            msg = f'{self.sid}: Running dbinfo script {scriptname}'
             progress.message(msg)
 
-            query    = get_pkg_resource('sql', 'dbinfo/{0}'.format(scriptname))
-            filename = '{0}_{1}'.format(self.sid, scriptname.replace('.sql','.txt'))
-            savename = '{0}_{1}'.format(self.sid, scriptname.replace('.sql','.jsonp'))
+            query    = get_pkg_resource('sql', f'dbinfo/{scriptname}')
+            filename = f'{self.sid}_{scriptname.replace(".sql", ".txt")}'
+            savename = f'{self.sid}_{scriptname.replace(".sql", ".jsonp")}'
 
             # Run the script and record the results
             try:
@@ -181,7 +181,7 @@ def job_generator(shared):
 def job_processor(shared, n):
     """Worker process that handles SQL*Plus subprocesses"""
     session  = Session(shared)
-    name = 'Worker {0}'.format(n)
+    name = f'Worker {n}'
 
     while True:
         try:

@@ -32,20 +32,20 @@ def oracle_info(archive, args):
         instance = Instance(tempdir, sid, orahome, connectstring)
         instance.get_jobs(args)
         total_jobs += instance.num_jobs
-        logging.info('{0}: generating {1} workload reports'.format(sid, instance.num_jobs))
+        logging.info('%s: generating %s workload reports', sid, instance.num_jobs)
         instances.append(instance)
 
     for i, orahome in enumerate(sorted(set(orahomes))):
         # Get ORACLE_HOME patch info
-        lspatches_cmd = '{0} lspatches'.format(os.path.join(orahome, 'OPatch/opatch'))
-        listener_cmd  = '{0} status'.format(os.path.join(orahome, 'bin/lsnrctl'))
+        lspatches_cmd = f'{os.path.join(orahome, "OPatch/opatch")} lspatches'
+        listener_cmd  = f'{os.path.join(orahome, "bin/lsnrctl")} status'
 
         jp = JSONPlusCommand(args, cmd=lspatches_cmd, ORACLE_HOME=orahome)
-        archive.writestr('oracle/orahome_{0}/lspatches.jsonp'.format(i+1), jp.jsonp())
+        archive.writestr(f'oracle/orahome_{i+1}/lspatches.jsonp', jp.jsonp())
 
         # Get Listener services
         jp = JSONPlusCommand(args, cmd=listener_cmd, ORACLE_HOME=orahome)
-        archive.writestr('oracle/orahome_{0}/listener.jsonp'.format(i+1), jp.jsonp())
+        archive.writestr(f'oracle/orahome_{i+1}/listener.jsonp', jp.jsonp())
 
     msg = 'No reports'
     starttime = time.time()
@@ -86,10 +86,10 @@ def oracle_info(archive, args):
                 # If requested, strip HTML file from SQL sections
                 if args.strip and filename.endswith('.html'):
                     awrstrip(path, inplace=True)
-                    logging.debug('Stripped SQL code from {0}'.format(filename))
+                    logging.debug('Stripped SQL code from %s', filename)
 
                 # Store the file and remove from FS
-                archive.store(path, 'oracle/{0}/'.format(instance.sid) + filename)
+                archive.store(path, f'oracle/{instance.sid}/{filename}')
                 os.unlink(path)
 
                 # Housekeeping
@@ -100,8 +100,7 @@ def oracle_info(archive, args):
                 eta        = (total_jobs - done_jobs)*elapsed/done_jobs
                 elapsed_s  = timedelta(seconds=round(elapsed))
                 eta_s      = timedelta(seconds=round(eta))
-                msg = 'Report {0} of {1} ({2:.1%} done), elapsed: {3}, remaining: {4}, reports/s: {5:.2f}'.format(
-                        done_jobs, total_jobs, pct_done, elapsed_s, eta_s, rps)
+                msg = f'Report {done_jobs} of {total_jobs} ({pct_done:.1%} done), elapsed: {elapsed_s}, remaining: {eta_s}, reports/s: {rps:.2f}'
 
                 progress.message(msg, debug=False)
 
@@ -130,12 +129,12 @@ def oracle_info(archive, args):
         # Pick up DBInfo and Log files
         for filename in os.listdir(dbidir):
             path = os.path.join(dbidir, filename)
-            archive.store(path, 'oracle/dbinfo/{0}'.format(filename))
+            archive.store(path, f'oracle/dbinfo/{filename}')
             os.unlink(path)
 
         for filename in os.listdir(dbldir):
             path = os.path.join(dbldir, filename)
-            archive.store(path, 'oracle/log/{0}'.format(filename))
+            archive.store(path, f'oracle/log/{filename}')
             os.unlink(path)
 
         if any([worker.exitcode for worker in workers]):

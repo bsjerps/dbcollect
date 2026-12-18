@@ -42,15 +42,15 @@ def run_sql(args):
 
     try:
         header = get_pkg_resource('sql', 'dbinfo/header.sql')
-        sql    = get_pkg_resource('sql', 'dbinfo/{0}'.format(args.script))
+        sql    = get_pkg_resource('sql', f'dbinfo/{args.script}')
         path   = os.path.join(args.tempdir, args.script)
 
         write_file(path, header + sql + 'exit;\n')
         if not args.quiet:
-            print('# Script written to {0}'.format(path))
+            print(f'# Script written to {path}')
             print('# Run the following command to execute the query')
-            print('# Or run {0} | bash'.format(' '.join(sys.argv)))
-            print('sqlplus -S / as sysdba @{0}'.format(path))
+            print(f'# Or run {" ".join(sys.argv)} | bash')
+            print(f'sqlplus -S / as sysdba @{path}')
 
     except OSError as e:
         logging.error(Errors.E004, e.filename, strerror(e.errno))

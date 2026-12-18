@@ -40,7 +40,7 @@ class Progress():
         if self.quiet is True:
             return
 
-        sys.stdout.write('\033[2K{0}\033[G'.format(msg))
+        sys.stdout.write(f'\033[2K{msg}\033[G')
         sys.stdout.flush()
         time.sleep(0.05)
 
@@ -51,7 +51,7 @@ class LinuxRelease():
         self.minor = minor
 
     def __repr__(self):
-        return 'os release %s.%s' % (self.major, self.minor)
+        return f'os release {self.major}.{self.minor}'
 
     @classmethod
     def parse(cls):

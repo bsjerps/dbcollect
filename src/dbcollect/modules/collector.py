@@ -52,10 +52,10 @@ def collect_wrapper(args):
         # Setup logging
         try:
             logfile_handler(args, user, DBCOLLECT_LOG)
-            logging.info('dbcollect {0} - database and system info collector'.format(versioninfo['version']))
+            logging.info('dbcollect %s - database and system info collector', versioninfo['version'])
             logging.info('For diagnosing errors, use --error option. More info on https://dbcollect.dirty-cache.com/guide/troubleshooting')
-            logging.info('Python version {0}'.format(platform.python_version()))
-            logging.info('Calling user is {0}'.format(username()))
+            logging.info('Python version %s', platform.python_version())
+            logging.info('Calling user is %s', username())
 
         except IOError as e:
             logging.critical(Errors.E014, DBCOLLECT_LOG, strerror(e.errno))
@@ -81,7 +81,7 @@ def collect_wrapper(args):
         exchange.drain()
 
         if proc_dbc.exitcode:
-            raise DBWorkerFailed('DB Worker failed, rc=%s' % proc_dbc.exitcode)
+            raise DBWorkerFailed(f'DB Worker failed, rc={proc_dbc.exitcode}')
 
     except KeyboardInterrupt:
         logging.critical(Errors.E002)
@@ -117,13 +117,13 @@ def dbcollect_worker(args, exchange, user):
         # Drop root privileges first
         drop_user(user)
 
-        logging.info('Current user is {0}'.format(username()))
-        logging.info('Command line is {0}'.format(' '.join(sys.argv)))
+        logging.info('Current user is %s', username())
+        logging.info('Command line is %s', ' '.join(sys.argv))
         try:
             osname = load_file('/etc/system-release')
         except IOError:
             osname = 'Unknown'
-        logging.info('OS version is {0}'.format(osname.strip()))
+        logging.info('OS version is %s', osname.strip())
 
         # Open ZIP archive (as non-root user)
         try:
@@ -151,8 +151,8 @@ def dbcollect_worker(args, exchange, user):
                 oracle_info(archive, args)
 
             # If there was no exception, ZIP file was created successfully
-            logging.info('Zip file {0} is created succesfully.'.format(archive.path))
-            logging.info('Do not modify the {0} zipfile before transferring'.format(archive.path))
+            logging.info('Zip file %s is created succesfully.', archive.path)
+            logging.info('Do not modify the %s zipfile before transferring', archive.path)
             logging.info('Upload the unmodified file to https://cloud.sjerps.eu/s/dbcollect or send via an alternative method')
             logging.info("Finished")
 

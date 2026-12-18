@@ -156,7 +156,7 @@ class JSONPlusCommand(JSONPlus):
             return
 
         try:
-            msg = 'running command (%s): %s' % (user, cmd)
+            msg = f'running command ({user}): {cmd}'
 
             if progress:
                 progress.message(msg)
@@ -201,7 +201,7 @@ class JSONPlusFile(JSONPlus):
             return
 
         try:
-            msg = 'reading file: %s' % path
+            msg = f'reading file: {path}'
             if progress:
                 progress.message(msg)
 

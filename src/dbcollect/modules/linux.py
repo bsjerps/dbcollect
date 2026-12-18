@@ -21,7 +21,7 @@ def get_disklist():
     for dev in lsblk.stdout.rstrip().splitlines():
         info = { 'name': dev, 'properties': {} }
         for file in  ['dev', 'device/model','device/rev','device/queue_depth','device/vendor','device/serial','size','queue/scheduler']:
-            path = os.path.join('/sys/class/block/{0}/{1}'.format(dev, file))
+            path = os.path.join(f'/sys/class/block/{dev}/{file}')
             var = file.rpartition('/')[-1]
             try:
                 data = load_file(path).strip()
@@ -32,13 +32,13 @@ def get_disklist():
             except IOError:
                 info[var] = None
 
-        cmd = 'udevadm info -q symlink -n {0}'.format(dev)
+        cmd = f'udevadm info -q symlink -n {dev}'
         udevadm = execute(cmd)
         if udevadm.returncode != 0:
             info['udevadm_cmd'] = { 'command': cmd, 'stdout': udevadm.stdout, 'stderr': udevadm.stderr, 'rc': udevadm.returncode }
 
         info['symlinks'] = udevadm.stdout.split()
-        cmd = 'udevadm info -q property -n {0}'.format(dev)
+        cmd = f'udevadm info -q property -n {dev}'
         udevinfo = execute(cmd)
         for k, v in re.findall(r'^(\S+)=(.*)', udevinfo.stdout, re.M):
             info['properties'][k] = v
@@ -74,7 +74,7 @@ def get_blockdevs():
                         'links': [],
                         'properties': {}
                     }
-                    udevinfo = execute('udevadm info -q property -n {0}'.format(name))
+                    udevinfo = execute(f'udevadm info -q property -n {name}')
                     for k, v in re.findall(r'^(\S+)=(.*)', udevinfo.stdout, re.M):
                         blockinfo[name]['properties'][k] = v
 
@@ -125,7 +125,7 @@ def get_linux_config(archive):
         try:
             completed = execute(cmd)
             if completed.returncode != 0:
-                info['{0}_error'.format(cmd)] = { 'command': cmd, 'stdout': completed.stdout, 'stderr': completed.stderr, 'rc': completed.returncode }
+                info[f'{cmd}_error'] = { 'command': cmd, 'stdout': completed.stdout, 'stderr': completed.stderr, 'rc': completed.returncode }
             if cmd == 'sestatus':
                 try:
                     out = completed.stdout.split()[-1]
@@ -216,7 +216,7 @@ def get_linux_commands(args, archive):
             continue
 
         df = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        archive.writestr('cmd/{0}.jsonp'.format(tag), df.jsonp())
+        archive.writestr(f'cmd/{tag}.jsonp', df.jsonp())
 
 def get_linux_files(args, archive):
     """Get linux files from configuration"""
