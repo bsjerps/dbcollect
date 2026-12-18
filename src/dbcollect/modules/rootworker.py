@@ -4,7 +4,7 @@ from subprocess import Popen, PIPE
 
 from lib.compat import Progress, decode, Full, execute, strerror
 from lib.errors import Errors
-from lib.config import linux_config, hpux_config, ROOTQUEUE_TIMEOUT
+from lib.config import linux_config, ROOTQUEUE_TIMEOUT
 from lib.jsonfile import JSONPlusCommand, FileInfo
 
 # pylint: disable=consider-using-with
@@ -102,20 +102,12 @@ def get_accounting(args, rootqueue):
     progress.clear()
 
 def run_root_commands(args, rootqueue):
-    """Run the root commands for the OS specified in the config"""
-    system = platform.system()
-
-    if system == 'Linux':
-        config = linux_config
-
-    elif system == 'HP-UX':
-        config = hpux_config
-
-    else:
+    """Run the Linux root commands from the config"""
+    if platform.system() != 'Linux':
         return
 
     progress = Progress(args)
-    for tag, cmd in config['rootcommands'].items():
+    for tag, cmd in linux_config['rootcommands'].items():
         jp = JSONPlusCommand(args, cmd=cmd, progress=progress)
         jp.name = 'cmd_root/{0}.jsonp'.format(tag)
         rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)

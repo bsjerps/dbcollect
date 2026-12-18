@@ -3,11 +3,8 @@ updater.py - OS and system functions for dbcollect
 Copyright (c) 2025 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
-try:
-    from urllib2 import urlopen, Request, HTTPError, URLError
-except ImportError:
-    from urllib.request import Request, urlopen
-    from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 import os, sys, json, logging
 from shutil import move

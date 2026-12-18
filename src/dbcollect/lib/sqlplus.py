@@ -16,7 +16,7 @@ def sqlplus(orahome, sid, connectstring, tmpdir, quiet=False, timeout=None):
     Note: SQL*Plus never writes to stderr.
     """
     env = {}
-    env['PATH'] = '/usr/sbin:/usr/bin:/bin:/sbin:/opt/freeware/bin'
+    env['PATH'] = '/usr/sbin:/usr/bin:/bin:/sbin'
     env['ORACLE_HOME'] = orahome
     env['ORACLE_SID'] = sid
 

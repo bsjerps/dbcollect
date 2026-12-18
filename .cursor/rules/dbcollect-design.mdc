@@ -25,7 +25,6 @@ When reviewing, auditing, or hunting bugs in this repo, treat the following as i
 
 - Linux root-only commands run via rootworker (modules/rootworker.py), not via sudo in execute().
 - Do not add or restore a `sudo` parameter on `JSONPlusCommand` / `execute()`.
-- HP-UX "rootcommands" use absolute paths from `hpux_config`; they run as the dropped user.
 
 ## Worker join() without timeout (modules/collector.py)
 
@@ -37,5 +36,5 @@ When reviewing, auditing, or hunting bugs in this repo, treat the following as i
 
 - **AWR worker queue**: `job_processor` catches `queue.Empty` and only exits when `shared.done` is set (`modules/workers.py`).
 - **AWR worker failures**: `SQLError` / `SQLTimeout` in `job_processor` call `sys.exit(20)` so `oracle.py` raises `E039`.
-- **Updater imports**: Python 3 imports `HTTPError` / `URLError` from `urllib.error` (`modules/updater.py`).
+- **Updater imports**: `HTTPError` / `URLError` come from `urllib.error` (`modules/updater.py`).
 - **Oracle home commands**: `lspatches` and `lsnrctl` both pass `ORACLE_HOME` via kwargs (`modules/oracle.py`).

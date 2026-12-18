@@ -5,10 +5,7 @@ License: GPLv3+
 """
 
 import os, sys, re, time, logging
-try:
-    from queue import Full
-except ImportError:
-    from Queue import Full
+from queue import Full
 
 from lib.errors import Errors, SQLError, SQLTimeout
 from lib.compat import Progress, load_file, get_pkg_resource, Empty

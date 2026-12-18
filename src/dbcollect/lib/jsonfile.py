@@ -20,8 +20,8 @@ from lib.config import versioninfo
 from lib.compat import load_file, write_file, strerror, execute, TimeoutExpired, dump_json
 
 def get_timestamp(ts):
-    """Workaround for strftime() not working (HP-UX)"""
-    return '{0:04}-{1:02}-{2:02} {3:02}:{4:02}'.format(ts.year, ts.month, ts.day, ts.hour, ts.minute)
+    """Format a datetime as YYYY-MM-DD HH:MM"""
+    return ts.strftime('%Y-%m-%d %H:%M')
 
 class FileInfo():
     def __init__(self, path):
@@ -83,9 +83,9 @@ class JSONPlus():
         self.info['application']  = 'dbcollect'
         self.info['version']      = versioninfo['version']
         self.info['hostname']     = platform.uname()[1]  # Hostname
-        self.info['machine']      = platform.machine()   # x86_64 | sun4v | 00F6035A4C00 (AIX) | AMD64 etc...
-        self.info['system']       = platform.system()    # Linux  | SunOS | SunOS | AIX | Windows
-        self.info['processor']    = platform.processor() # x86_64 | i386 | sparc | powerpc | Intel64 Family ...
+        self.info['machine']      = platform.machine()
+        self.info['system']       = platform.system()
+        self.info['processor']    = platform.processor()
         self.info['timestamp']    = get_timestamp(datetime.now())
         self.info['timestamputc'] = get_timestamp(datetime.utcnow())
         self.info['status']       = None
@@ -118,7 +118,7 @@ class JSONPlus():
 class JSONPlusMeta(JSONPlus):
     """Container for meta.json"""
     def __init__(self):
-        JSONPlus.__init__(self)  # Avoid super() as it differs on Python 2
+        super().__init__()
         runinfo = {}
         runinfo['python']      = platform.python_version()
         runinfo['timezone']    = time.strftime("%Z", time.gmtime()) # The system's configured timezone
@@ -132,7 +132,7 @@ class JSONPlusMeta(JSONPlus):
 
 class JSONPlusCommand(JSONPlus):
     def __init__(self, args, cmd, progress=None, **kwargs):
-        JSONPlus.__init__(self)
+        super().__init__()
         user = pwd.getpwuid(os.getuid()).pw_name
         self.info['mediatype']  = 'command'
         self.info['format']     = 'text'
@@ -190,7 +190,7 @@ class JSONPlusCommand(JSONPlus):
 
 class JSONPlusFile(JSONPlus):
     def __init__(self, path, progress=None):
-        JSONPlus.__init__(self)
+        super().__init__()
         self.info['mediatype'] = 'flatfile'
         self.info['format']    = 'raw'
         self.info['path']      = path
@@ -221,7 +221,7 @@ class JSONPlusFile(JSONPlus):
 class JSONPlusDBInfo(JSONPlus):
     """Create a dbinfo report"""
     def __init__(self, instance, path, **kwargs):
-        JSONPlus.__init__(self)
+        super().__init__()
         self.info['mediatype'] = 'dbinfo'
         self.info['format']    = 'sqlplus'
         self.info['oracle']    = instance.meta
@@ -239,7 +239,7 @@ class JSONPlusDBInfo(JSONPlus):
 class JSONPlusDirectories(JSONPlus):
     """Report contents of given directories"""
     def __init__(self, *dirs):
-        JSONPlus.__init__(self)
+        super().__init__()
         self.info['directories'] = []
         for directory in dirs:
             if not os.path.isdir(directory):

@@ -6,7 +6,7 @@ License: GPLv3+
 import os, re, logging, pwd, grp
 
 from lib.errors import Errors, CustomException, SQLError, OracleNotAvailable, LogonDenied, SQLConnectionError, SQLPlusError, SQLTimeout
-from lib.compat import load_file, load_files, execute
+from lib.compat import load_file, execute
 from lib.sqlplus import sqlplus
 
 def sqlplus_status(args, sid, orahome, connectstring):
@@ -114,7 +114,7 @@ def get_orahome(args, sid):
     if not args.no_oratab:
         # if entry is in oratab, use it
         try:
-            oratab = load_files('/etc/oratab','/var/opt/oracle/oratab')
+            oratab = load_file('/etc/oratab')
         except IOError:
             logging.error(Errors.E018)
 
@@ -129,7 +129,7 @@ def get_orahome(args, sid):
 
     if not args.no_orainv:
         # Alternatively, get all inventory candidates
-        orainstloc = load_files('/etc/oraInst.loc','/var/opt/oracle/oraInst.loc')
+        orainstloc = load_file('/etc/oraInst.loc')
         if not orainstloc:
             logging.error(Errors.E016)
         else:

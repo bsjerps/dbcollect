@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 """
 awrstrip.py - Strip SQL text from html formatted Oracle AWR reports
 Copyright (c) 2025 - Bart Sjerps <bart@dirty-cache.com>
@@ -53,14 +53,7 @@ def awrstrip(path, out=None, inplace=False):
         return
 
     blacklist = []
-    try:
-        tree_iter = tree.iter
-
-    except AttributeError:
-        # Need this on Python 2.6
-        tree_iter = tree.getiterator
-
-    for element in tree_iter():
+    for element in tree.iter():
         if element.tag == 'table':
             # Look for tables with 'SQL' in the 'summary' attribute
             summary = element.get('summary')

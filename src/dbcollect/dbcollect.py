@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 """
 dbcollect.py - Retrieve Oracle database and OS config and performance data
 Copyright (c) 2024 - Bart Sjerps <bart@dirty-cache.com>

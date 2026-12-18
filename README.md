@@ -10,6 +10,10 @@ Detailed manuals for _dbcollect_ are available here:
 - [DBCollect Manuals](https://dbcollect.dirty-cache.com)
 - [Quickstart](https://dbcollect.dirty-cache.com/quickstart/)
 
+## Legacy support
+
+Currently, Version 1.20.7 is the last version to support non-Linux platfoms or Python 2. New releases will only support Python 3.6 or higher, and only Linux.
+
 ## Description
 
 _dbcollect_ is a metadata collection tool for Oracle databases, providing workload and config data from database hosts for:
@@ -18,9 +22,9 @@ _dbcollect_ is a metadata collection tool for Oracle databases, providing worklo
 - Dell LiveOptics (Oracle feature now obsolete)
 - Dell internal database sizing tool (obsolete)
 
-It is written in Python, and collects various OS configuration files and
-the output of some system commands, as well as AWR or Statspack reports for each
-database instance, and other database information.
+It is written in Python 3.6 or higher, runs on Linux, and collects various OS
+configuration files and the output of some system commands, as well as AWR or
+Statspack reports for each database instance, and other database information.
 
 The results are collected in a ZIP file named (default):
 `/tmp/dbcollect-<hostname>-<timestamp>.zip`

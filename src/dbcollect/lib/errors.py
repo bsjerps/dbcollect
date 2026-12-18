@@ -183,7 +183,7 @@ class ErrorHelp():
             "Try cleaning up space, use a different temp dir (--tempdir) or find out why otherwise the files cannot be written.\n" \
             "Also make sure that the user dbcollect uses has access to the temp directory (this is not the root user!)\n" \
             "Check the logfile to see which user was used, for example:\n\n2024-10-10 04:00:26:INFO  : Current user is oracle"
-    E008 =  "The OS on which DBCollect is executing is not supported.\n\nSolution: Check if the platform you run on is supported. If you think it is, file a bug report."
+    E008 =  "The OS on which DBCollect is executing is not supported.\n\nSolution: dbcollect runs on Linux. If you are on Linux and still see this error, file a bug report."
     E009 =  "Running an SQL*Plus script resulted in an error. DBCollect will continue.\n\nSolution:\n\nContinue processing with the missing report, or file a bug report"
     E010 =  "Running an SQL*Plus script resulted in a timeout. DBCollect will continue.\n\nSolution:" \
             "This is most likely caused by known Oracle issues with the Recyclebin and/or DBA_FREE_SPACE.\nIf this happens when running AWR reports, see https://dbcollect.dirty-cache.com/advanced/awrreports/ \nTBD... "
@@ -205,7 +205,7 @@ class ErrorHelp():
             "If this information is not there, dbcollect cannot detect ORACLE_HOME directories.\n\n" \
             "Solution 2:\n\nManually provide an ORACLE_HOME using the --orahome option"
     E018 =  "DBCollect failed to find or read oratab. This file is required to get a list of ORACLE_HOME directories.\n\n" \
-            "Solution: Check if either /etc/oratab (linux, AIX) or /var/opt/oracle/oratab (SunOS) exists and is readable to the oracle user.\n\n" \
+            "Solution: Check if /etc/oratab exists and is readable to the oracle user.\n\n" \
             "If this seems to be ok, please submit a bugreport."
     E019 =  "DBCollect tried to run SQL*Plus but failed due an OS error (see <message>)\n\nSolution:\n\n" \
             "Check if you can manually start SQLPlus from the same $ORACLE_HOME using the full path from the error message.\n\n" \
