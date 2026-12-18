@@ -8,7 +8,7 @@ License: GPLv3+
 
 import sys, os, re, errno, logging, time, json
 from pkgutil import get_data
-from queue import Empty, Full
+
 from subprocess import Popen, PIPE, TimeoutExpired
 
 class Completed():
