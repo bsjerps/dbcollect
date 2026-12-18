@@ -129,24 +129,29 @@ def get_orahome(args, sid):
 
     if not args.no_orainv:
         # Alternatively, get all inventory candidates
-        orainstloc = load_file('/etc/oraInst.loc')
-        if not orainstloc:
+        try:
+            orainstloc = load_file('/etc/oraInst.loc')
+        except IOError:
             logging.error(Errors.E016)
-        else:
-            r = re.match(r'inventory_loc=(.*)', orainstloc)
-            if r:
-                inventory_path = os.path.join(r.group(1), 'ContentsXML/inventory.xml')
-                try:
-                    inventory = load_file(inventory_path)
-                except IOError:
-                    logging.warning(Errors.E017, inventory_path)
 
-                else:
-                    for orahome in re.findall(r"<HOME NAME=\"\S+\"\sLOC=\"(\S+)\"", inventory):
-                        if check_orahome(orahome):
-                            yield orahome
-            else:
+        else:
+            if not orainstloc:
                 logging.error(Errors.E016)
+            else:
+                r = re.match(r'inventory_loc=(.*)', orainstloc)
+                if r:
+                    inventory_path = os.path.join(r.group(1), 'ContentsXML/inventory.xml')
+                    try:
+                        inventory = load_file(inventory_path)
+                    except IOError:
+                        logging.warning(Errors.E017, inventory_path)
+
+                    else:
+                        for orahome in re.findall(r"<HOME NAME=\"\S+\"\sLOC=\"(\S+)\"", inventory):
+                            if check_orahome(orahome):
+                                yield orahome
+                else:
+                    logging.error(Errors.E016)
 
 def try_connect(args, sid, connectstring=None):
     """Try to connect to the instance using all oracle_home candidates and methods"""

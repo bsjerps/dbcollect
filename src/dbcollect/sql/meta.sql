@@ -63,7 +63,7 @@ BEGIN
 	IF v_status IN ('OPEN') THEN
 		EXECUTE IMMEDIATE 'SELECT COUNT(table_name) statspack FROM all_tables WHERE table_name = ''STATS$SNAPSHOT''' INTO v_statspack;
 		EXECUTE IMMEDIATE 
-			'SELECT SUM(detected_usages) FROM dba_feature_usage_statistics u1 ' || 
+			'SELECT NVL(SUM(detected_usages), 0) FROM dba_feature_usage_statistics u1 ' || 
 			'WHERE u1.version = (SELECT MAX(u2.version) FROM dba_feature_usage_statistics u2 WHERE u2.name = u1.name) ' ||
 			'AND DBID = (SELECT dbid FROM v$database) AND name = ''AWR Report'''
 		INTO v_awr;
