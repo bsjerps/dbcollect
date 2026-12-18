@@ -61,14 +61,6 @@ class FileInfo():
         return self._data
 
     @property
-    def is_gzip(self):
-        magic = b'\x1f\x8b'
-        with open(self.path, 'rb') as f:
-            buf = f.read(2)
-
-        return buf == magic
-
-    @property
     def dict(self):
         self.get_info()
         return self.info

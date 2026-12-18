@@ -6,8 +6,9 @@ License: GPLv3+
 
 import os, sys, logging, platform, time
 from multiprocessing import Process, Queue, Event
+from queue import Empty
 
-from lib.compat import load_file, quiet, strerror, Empty
+from lib.compat import load_file, quiet, strerror
 from lib.config import WORKQUEUE_TIMEOUT, DBCOLLECT_LOG, versioninfo
 from lib.log import logfile_handler
 from lib.errors import CustomException, Errors, DBCollectFailed, DBWorkerFailed

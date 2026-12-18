@@ -5,10 +5,10 @@ License: GPLv3+
 """
 
 import os, sys, re, time, logging
-from queue import Full
+from queue import Empty, Full
 
 from lib.errors import Errors, SQLError, SQLTimeout
-from lib.compat import Progress, load_file, get_pkg_resource, Empty
+from lib.compat import Progress, load_file, get_pkg_resource
 from lib.config import dbinfo_config
 from lib.jsonfile import JSONPlusDBInfo
 from lib.log import exception_handler

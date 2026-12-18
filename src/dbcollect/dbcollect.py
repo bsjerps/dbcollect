@@ -63,7 +63,6 @@ def main():
     parser.add_argument(      "--no-ora",     action="store_true",        help="Skip Oracle collection")
     parser.add_argument(      "--no-sys",     action="store_true",        help="Skip System info collection")
     parser.add_argument(      "--no-root",    action="store_true",        help="Skip root commands (even if we are root)")
-    parser.add_argument(      "--no-acct",    action="store_true",        help="Skip process accounting collection")
     parser.add_argument(      "--no-orainv",  action="store_true",        help="Ignore ORACLE_HOMES from Oracle Inventory")
     parser.add_argument(      "--no-oratab",  action="store_true",        help="Ignore ORACLE_HOMES from oratab")
     parser.add_argument(      "--no-timeout", action="store_true",        help="Don't abort on SQL*Plus timeout when detecting instances")

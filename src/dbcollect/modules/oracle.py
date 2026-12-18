@@ -7,12 +7,13 @@ License: GPLv3+
 import os, logging, time
 from datetime import timedelta
 from multiprocessing import Process
+from queue import Empty
 
 from lib.errors import Errors, CustomException
 from lib.detect import get_instances
 from lib.multiproc import Shared, Tempdir
 from lib.jsonfile import JSONPlusCommand
-from lib.compat import Progress, Empty
+from lib.compat import Progress
 from .awrstrip import awrstrip
 from .instance import Instance
 from .workers import job_generator, job_processor, info_processor
