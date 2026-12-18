@@ -30,7 +30,7 @@ def oracle_info(archive, args):
 
     for sid, orahome, connectstring in get_instances(args):
         orahomes.append(orahome)
-        instance = Instance(tempdir, sid, orahome, connectstring)
+        instance = Instance(tempdir, sid, orahome, connectstring, timeout=args.timeout)
         instance.get_jobs(args)
         total_jobs += instance.num_jobs
         logging.info('%s: generating %s workload reports', sid, instance.num_jobs)

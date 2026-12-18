@@ -7,9 +7,10 @@ License: GPLv3+
 # pylint: disable=too-many-instance-attributes,too-many-positional-arguments,too-many-arguments
 
 import json, re, logging
+from subprocess import TimeoutExpired
 
 from lib.compat import get_pkg_resource
-from lib.errors import Errors, ReportingError, SQLPlusError
+from lib.errors import Errors, ReportingError, SQLPlusError, SQLTimeout
 from lib.sqlplus import sqlplus
 
 class Job():
@@ -40,11 +41,12 @@ class Job():
 
 class Instance():
     """Oracle Instance with SQL*Plus, scripts and other methods"""
-    def __init__(self, tempdir, sid, orahome, connectstring):
+    def __init__(self, tempdir, sid, orahome, connectstring, timeout=10):
         self.tempdir   = tempdir
         self.sid       = sid
         self.orahome   = orahome
         self.connect   = connectstring
+        self.timeout   = timeout
         self.jobs      = []
         self.scripts   = {}
         self.meta_txt  = self.script('meta')
@@ -87,7 +89,15 @@ class Instance():
             proc.stdin.write(header)
         else:
             proc.stdin.write("SET tab off feedback off verify off heading off lines 1000 pages 0 trims on\n")
-        out, _ = proc.communicate(sql)
+
+        timeout = self.timeout * 60
+        try:
+            out, _ = proc.communicate(sql, timeout=timeout)
+        except TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise SQLTimeout(Errors.E010, self.sid, proc.pid, timeout, name)
+
         if proc.returncode:
             logging.debug('SQL*Plus output for query %s.sql:\n%s', name, out)
             raise SQLPlusError(Errors.E041, self.sid, proc.returncode)
