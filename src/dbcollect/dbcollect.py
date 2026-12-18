@@ -36,6 +36,7 @@ def printversion():
     print(f'Buildhash: {buildinfo["buildhash"]}')
 
 def main():
+    """Parse command-line arguments and run the selected action"""
     def formatter(prog):
         return argparse.HelpFormatter(prog, width=120)
 

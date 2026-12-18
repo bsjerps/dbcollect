@@ -20,6 +20,7 @@ def retrieve(url):
         sys.exit(10)
 
 def update(current):
+    """Download and install the latest dbcollect release if newer"""
     _tmpfile = '/tmp/dbcollect'
     _apiurl  = 'https://api.github.com/repos/bsjerps/dbcollect/releases/latest'
     _target  = '/usr/local/bin/dbcollect'

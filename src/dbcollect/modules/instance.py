@@ -139,9 +139,11 @@ class Instance():
 
     @property
     def num_jobs(self):
+        """Return the number of AWR or Statspack jobs"""
         return len(self.jobs)
 
     def tasks(self, _tasks=None):
+        """Return the number of worker processes to start"""
         if _tasks == 0:
             # Unlimited, set equal to NUM_CPUS
             return self.cpus

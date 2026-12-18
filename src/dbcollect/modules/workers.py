@@ -31,6 +31,7 @@ class Session():
 
     @property
     def logfile(self):
+        """Return the SQL*Plus session logfile path"""
         return os.path.join(self.tempdir, 'log', f'{self.sid}_sqlplus_{self.proc.pid}.log')
 
     def send(self, s):
@@ -148,6 +149,7 @@ class Session():
 
     @property
     def runtime(self):
+        """Return the session runtime in seconds"""
         return round(time.time() - self.start, 2)
 
 def info_processor(shared):

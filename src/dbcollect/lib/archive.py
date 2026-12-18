@@ -70,7 +70,7 @@ class Archive():
                 logging.error(Errors.E005, e.filename, strerror(e.errno))
 
     def writestr(self, tag, data):
-        # Store a string in the archive using tag
+        """Store a string in the archive using tag"""
         try:
             self.zip.writestr(os.path.join(self.prefix, tag.lstrip('/')), data)
 

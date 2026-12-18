@@ -20,6 +20,7 @@ def run_root_commands(args, rootqueue):
     progress.clear()
 
 def root_worker(args, exchange):
+    """Collect root-only data and send it to the dbcollect worker"""
     # Wait for signal from dbcollect worker
     ready = exchange.ready.wait(10)
     if ready is False:

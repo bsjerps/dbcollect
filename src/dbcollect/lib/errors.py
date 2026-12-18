@@ -115,6 +115,7 @@ class Errors():
 class ErrorHelp():
     @classmethod
     def help(cls, err):
+        """Print the help text for an error code, or list all codes"""
         if err == 'list':
             for error in dir(Errors):
                 if not error.startswith(('E','W')):

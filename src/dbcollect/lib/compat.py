@@ -29,11 +29,13 @@ class Progress():
             self.message('')
 
     def clear(self):
+        """Clear the progress message from the terminal"""
         if self.debug is False:
             sys.stdout.write('\033[2K\033[G')
             sys.stdout.flush()
 
     def message(self, msg, debug=True):
+        """Display a progress message and optionally write it to the debug log"""
         if msg and debug:
             logging.debug(msg)
 
@@ -55,6 +57,7 @@ class LinuxRelease():
 
     @classmethod
     def parse(cls):
+        """Detect the Linux release major and minor version"""
         try:
             # Redhat and compatible distros
             data = load_file('/etc/system-release')

@@ -32,6 +32,7 @@ class FileInfo():
         self._data = None
 
     def get_info(self):
+        """Collect path, size, ownership and timestamps for the file"""
         if not os.path.isfile(self.path):
             self.info['status'] = 'Nonexistent'
             return
@@ -56,12 +57,14 @@ class FileInfo():
 
     @property
     def data(self):
+        """Return the file contents"""
         if self._data is None:
             self._data = load_file(self.path)
         return self._data
 
     @property
     def dict(self):
+        """Return file metadata as a dictionary"""
         self.get_info()
         return self.info
 

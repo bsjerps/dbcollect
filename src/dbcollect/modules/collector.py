@@ -27,7 +27,7 @@ class Exchange():
         self.queue = Queue(5)
 
     def drain(self):
-        # Empties the queue to prevent hanging on join()
+        """Empty the queue to prevent hanging on join()"""
         while True:
             try:
                 self.queue.get_nowait()
