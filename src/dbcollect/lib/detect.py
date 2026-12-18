@@ -185,6 +185,9 @@ def try_connect(args, sid, connectstring=None):
         except SQLError as e:
             logging.warning(Errors.W016, sid, orahome, *e.args)
 
+        except (SQLPlusError, SQLConnectionError) as e:
+            logging.warning(Errors.W016, sid, orahome, type(e).__name__, e)
+
     raise SQLConnectionError(Errors.E027 % sid)
 
 def get_instances(args):
@@ -209,7 +212,11 @@ def get_instances(args):
                 raise CustomException(Errors.E043 % args.logons)
 
             sid = r.group(1)
-            orahome = try_connect(args, sid, connectstring)
+            try:
+                orahome = try_connect(args, sid, connectstring)
+            except SQLConnectionError:
+                logging.error(Errors.E027, sid)
+                continue
             instances.append((sid, orahome, connectstring))
 
     else:
@@ -228,7 +235,11 @@ def get_instances(args):
                 logging.warning(Errors.W014, sid)
                 continue
 
-            orahome = try_connect(args, sid)
+            try:
+                orahome = try_connect(args, sid)
+            except SQLConnectionError:
+                logging.error(Errors.E027, sid)
+                continue
             instances.append((sid, orahome, None))
 
         instlist = [x[0] for x in instances]
