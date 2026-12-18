@@ -30,7 +30,7 @@ def _get_user(args):
 
     # Find the first user that runs oracle pmon
     psout = execute('ps -eo user,args')
-    r = re.search(r'(\S+)\s+ora_pmon_(\S+)', psout.stdout)
+    r = re.search(r'(\S+)\s+ora_pmon_([A-Za-z][\w$#]*)', psout.stdout)
     if r:
         return r.group(1)
 

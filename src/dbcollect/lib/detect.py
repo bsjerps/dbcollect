@@ -119,7 +119,7 @@ def get_orahome(args, sid):
             logging.error(Errors.E018)
 
         else:
-            r = re.search(rf'^{sid}:(\S+):[y|Y|n|N]', oratab, re.M)
+            r = re.search(rf'^{re.escape(sid)}:(\S+):[YyNn]', oratab, re.M)
             if r:
                 orahome = r.group(1)
                 if check_orahome(orahome):
@@ -211,7 +211,9 @@ def get_instances(args):
         # get all sids and try to connect
         logging.info('Detecting running Oracle instances')
         ps_out = execute('ps -eo pid,user,group,args')
-        for pid, user, group, sid in re.findall(r'(\d+)\s+(\w+)\s+(\w+)\s+ora_pmon_(.*)', ps_out.stdout):
+        # Database PMON only: ora_pmon_<SID>. ASM uses asm_pmon_+ASM and is ignored here.
+        # SID starts with a letter and may contain digits, _, $ and #.
+        for pid, user, group, sid in re.findall(r'(\d+)\s+(\w+)\s+(\w+)\s+ora_pmon_([A-Za-z][\w$#]*)', ps_out.stdout):
             logging.info('Detected running instance %s, pid=%s, user=%s, group=%s', sid, pid, user, group)
             if sid in excluded:
                 logging.warning(Errors.W013, sid)
