@@ -1,6 +1,6 @@
 """
-linux.py - Functions to get linux system configuration
-Copyright (c) 2025 - Bart Sjerps <bart@dirty-cache.com>
+collect.py - Linux collection helpers
+Copyright (c) 2026 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 
@@ -8,11 +8,12 @@ License: GPLv3+
 
 import os, re, stat, logging
 
-from lib.config import linux_config
+from lib.config import ROOTQUEUE_TIMEOUT
 from lib.errors import Errors, CustomException
 from lib.user import getuser, getgroup
 from lib.jsonfile import JSONPlus, JSONPlusDirectories, JSONPlusCommand, JSONPlusFile
 from lib.compat import Progress, load_file, execute, listdir
+from plugins.linux.config import linux_config
 
 def get_disklist():
     """Get configuration for all disks"""
@@ -154,16 +155,16 @@ def get_linux_config(archive):
 
     hostinfo = JSONPlus()
     hostinfo.set('hostinfo', info)
-    archive.writestr('hostinfo.json', hostinfo.dump())
+    archive.writestr('linux/hostinfo.json', hostinfo.dump())
 
     diskinfo = get_disklist()
-    archive.writestr('diskinfo.json', diskinfo.dump())
+    archive.writestr('linux/diskinfo.json', diskinfo.dump())
 
     nicinfo = get_niclist()
-    archive.writestr('nicinfo.json', nicinfo.dump())
+    archive.writestr('linux/nicinfo.json', nicinfo.dump())
 
     blkinfo = get_blockdevs()
-    archive.writestr('blockinfo.json', blkinfo.dump())
+    archive.writestr('linux/blockinfo.json', blkinfo.dump())
 
 def get_linux_sar(args, archive):
     """Get all (binary) SAR files"""
@@ -182,7 +183,7 @@ def get_linux_sar(args, archive):
     except OSError:
         logging.warning(Errors.W008)
 
-    archive.writestr('sarinfo.json', sarinfo.dump())
+    archive.writestr('linux/sarinfo.json', sarinfo.dump())
 
     if os.path.isfile('/usr/bin/systemctl'):
         collect_timer = execute('systemctl is-active --quiet sysstat-collect.timer')
@@ -195,7 +196,7 @@ def get_linux_sar(args, archive):
             if sarfile.startswith('sa'):
                 if sarfile.startswith('sar'):
                     continue
-                archive.store(path)
+                archive.store(path, 'linux/' + path.lstrip('/'))
 
 def get_linux_commands(args, archive):
     """Run the non-root commands for the OS specified in the config"""
@@ -216,7 +217,7 @@ def get_linux_commands(args, archive):
             continue
 
         df = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        archive.writestr(f'cmd/{tag}.jsonp', df.jsonp())
+        archive.writestr(f'linux/cmd/{tag}.jsonp', df.jsonp())
 
 def get_linux_files(args, archive):
     """Get linux files from configuration"""
@@ -224,7 +225,7 @@ def get_linux_files(args, archive):
     progress = Progress(args)
     for file in linux_config['files']:
         df = JSONPlusFile(progress=progress, path=file)
-        archive.writestr(file + '.jsonp', df.jsonp())
+        archive.writestr('linux' + file + '.jsonp', df.jsonp())
 
 def get_linux_udev(args, archive):
     """Get udev rules files"""
@@ -234,4 +235,26 @@ def get_linux_udev(args, archive):
         path = os.path.join('/etc/udev/rules.d/', file)
         if os.path.isfile(path) and file.endswith('.rules'):
             df = JSONPlusFile(path=path, progress=progress)
-            archive.writestr(path + '.jsonp', df.jsonp())
+            archive.writestr('linux' + path + '.jsonp', df.jsonp())
+
+def linux_info(archive, args):
+    """Collect Linux OS, command, file, udev, and SAR data"""
+    logging.info('Collecting Linux info')
+
+    get_linux_config(archive)
+    get_linux_commands(args, archive)
+    get_linux_files(args, archive)
+    get_linux_udev(args, archive)
+    get_linux_sar(args, archive)
+
+def queue_linux_root(args, rootqueue):
+    """Queue Linux root commands for the archive"""
+    logging.info('Collecting Linux root info')
+
+    progress = Progress(args)
+    for tag, cmd in linux_config['rootcommands'].items():
+        jp = JSONPlusCommand(args, cmd=cmd, progress=progress)
+        jp.name = f'linux/cmd_root/{tag}.jsonp'
+        rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
+
+    progress.clear()

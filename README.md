@@ -22,14 +22,16 @@ _dbcollect_ is a metadata collection tool for database hosts, providing workload
 - Dell LiveOptics (Oracle feature now obsolete)
 - Dell internal database sizing tool (obsolete)
 
-It is written in Python 3.6 or higher and runs on Linux. Core collection always
-gathers OS configuration files and the output of system commands. Component
-plugins then collect product-specific data when that product is detected.
-Oracle is a plugin and still collects instance metadata plus AWR or Statspack
-reports. The Proxmox plugin collects version, cluster, VM, storage, and report
-output plus core `/etc/pve` configuration when a Proxmox VE node is detected.
-The Docker plugin collects engine version, daemon configuration, inspect data
-for containers, images, networks, and volumes, volume sizes, plus Compose files
+It is written in Python 3.6 or higher and runs on Linux. Component plugins
+collect host and product-specific data when that plugin is detected. The Linux
+plugin always runs and gathers OS configuration files, system command output,
+and SAR/Sysstat data under the `linux/` ZIP prefix. The NMON plugin collects
+NMON reports under the `nmon/` ZIP prefix when `--nmon` is set. Oracle is a
+plugin and still collects instance metadata plus AWR or Statspack reports. The
+Proxmox plugin collects version, cluster, VM, storage, and report output plus
+core `/etc/pve` configuration when a Proxmox VE node is detected. The Docker
+plugin collects engine version, daemon configuration, inspect data for
+containers, images, networks, and volumes, volume sizes, plus Compose files
 when Docker is detected. Additional plugins for PostgreSQL, MinIO (Silo) and Trino are
 present as detection stubs and will gain full collectors later.
 
@@ -40,8 +42,8 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 
 ## Collected data
 
-- Host system configuration (CPU type, memory, storage, ...)
-- Host performance data (SAR/Sysstat or NMON)
+- Host system configuration (CPU type, memory, storage, ...) under `linux/`
+- Host performance data (SAR/Sysstat under `linux/`, or NMON under `nmon/` when `--nmon` is set)
 - Oracle configuration for each instance (various details from system tables)
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack
 - Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`), `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`), and VM configs (`/etc/pve/nodes/*/qemu-server/*.conf`) when a Proxmox VE node is detected

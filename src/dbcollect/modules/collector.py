@@ -17,7 +17,6 @@ from lib.jsonfile import JSONPlusMeta
 from lib.archive import Archive
 
 from modules.rootworker import root_worker
-from modules.syscollect import host_info
 from plugins import PLUGINS
 
 class Exchange():
@@ -113,7 +112,7 @@ def get_root_tasks(archive, exchange):
             break
 
 def run_plugins(archive, args):
-    """Detect and run bundled component plugins after Linux collection"""
+    """Detect and run bundled component plugins"""
     for plugin in PLUGINS:
         if plugin.skip(args):
             logging.info('Skipping %s collection', plugin.name)
@@ -171,8 +170,10 @@ def dbcollect_worker(args, exchange, user):
             # Get the data from the root worker early to prevent timeouts
             get_root_tasks(archive, exchange)
 
-            if not args.no_sys:
-                host_info(archive, args)
+            system = platform.system()
+            logging.info('Collecting OS info (%s)', system)
+            if system != 'Linux':
+                logging.error(Errors.E008, system)
 
             run_plugins(archive, args)
 

@@ -1,27 +1,14 @@
-import os, sys, logging, platform
+import os, sys, logging
 from queue import Full
 
-from lib.compat import Progress
 from lib.errors import Errors
-from lib.config import linux_config, ROOTQUEUE_TIMEOUT
-from lib.jsonfile import JSONPlusCommand
+from lib.config import ROOTQUEUE_TIMEOUT
+from plugins.linux import LinuxPlugin
+from plugins.linux.collect import queue_linux_root
 from plugins.proxmox import ProxmoxPlugin
 from plugins.proxmox.collect import queue_proxmox_root
 from plugins.docker import DockerPlugin
 from plugins.docker.collect import queue_docker_root
-
-def run_root_commands(args, rootqueue):
-    """Run the Linux root commands from the config"""
-    if platform.system() != 'Linux':
-        return
-
-    progress = Progress(args)
-    for tag, cmd in linux_config['rootcommands'].items():
-        jp = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        jp.name = f'cmd_root/{tag}.jsonp'
-        rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
-
-    progress.clear()
 
 def root_worker(args, exchange):
     """Collect root-only data and send it to the dbcollect worker"""
@@ -43,7 +30,14 @@ def root_worker(args, exchange):
     else:
         try:
             logging.info('Running root tasks')
-            run_root_commands(args, exchange.queue)
+
+            try:
+                if LinuxPlugin().detect(args):
+                    queue_linux_root(args, exchange.queue)
+            except Full:
+                raise
+            except Exception as e: # pylint: disable=broad-exception-caught
+                logging.exception('Plugin linux collection failed: %s', e)
 
             try:
                 if ProxmoxPlugin().detect(args):
