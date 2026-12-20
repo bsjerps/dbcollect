@@ -15,6 +15,11 @@ from lib.jsonfile import JSONPlus, JSONPlusDirectories, JSONPlusCommand, JSONPlu
 from lib.compat import Progress, load_file, execute, listdir
 from plugins.linux.config import linux_config
 
+SYSTEMD_UNIT_SUFFIXES = (
+    '.service', '.socket', '.timer', '.path', '.mount',
+    '.automount', '.swap', '.target', '.slice',
+)
+
 def get_disklist():
     """Get configuration for all disks"""
     disklist = []
@@ -237,14 +242,38 @@ def get_linux_udev(args, archive):
             df = JSONPlusFile(path=path, progress=progress)
             archive.writestr('linux' + path + '.jsonp', df.jsonp())
 
+def is_linux_systemd_file(path):
+    """Return True if path is a custom systemd unit or a drop-in override"""
+    if os.path.islink(path) or not os.path.isfile(path):
+        return False
+
+    name = os.path.basename(path)
+    parent = os.path.basename(os.path.dirname(path))
+    if parent.endswith('.d') and name.endswith('.conf'):
+        return True
+
+    return name.endswith(SYSTEMD_UNIT_SUFFIXES)
+
+def get_linux_systemd(args, archive):
+    """Get custom systemd unit files and drop-in overrides from /etc/systemd"""
+
+    progress = Progress(args)
+    for root, _, files in os.walk('/etc/systemd', followlinks=False):
+        for file in sorted(files):
+            path = os.path.join(root, file)
+            if is_linux_systemd_file(path):
+                df = JSONPlusFile(path=path, progress=progress)
+                archive.writestr('linux' + path + '.jsonp', df.jsonp())
+
 def linux_info(archive, args):
-    """Collect Linux OS, command, file, udev, and SAR data"""
+    """Collect Linux OS, command, file, udev, systemd, and SAR data"""
     logging.info('Collecting Linux info')
 
     get_linux_config(archive)
     get_linux_commands(args, archive)
     get_linux_files(args, archive)
     get_linux_udev(args, archive)
+    get_linux_systemd(args, archive)
     get_linux_sar(args, archive)
 
 def queue_linux_root(args, rootqueue):

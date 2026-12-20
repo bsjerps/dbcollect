@@ -25,6 +25,7 @@ _dbcollect_ is a metadata collection tool for database hosts, providing workload
 It is written in Python 3.6 or higher and runs on Linux. Component plugins
 collect host and product-specific data when that plugin is detected. The Linux
 plugin always runs and gathers OS configuration files, system command output,
+custom systemd units and drop-in overrides from `/etc/systemd`,
 and SAR/Sysstat data under the `linux/` ZIP prefix. The NMON plugin collects
 NMON reports under the `nmon/` ZIP prefix when `--nmon` is set. Oracle is a
 plugin and still collects instance metadata plus AWR or Statspack reports. The
@@ -42,7 +43,7 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 
 ## Collected data
 
-- Host system configuration (CPU type, memory, storage, ...) under `linux/`
+- Host system configuration (CPU type, memory, storage, ...) under `linux/`, including custom systemd units and drop-in override files from `/etc/systemd`
 - Host performance data (SAR/Sysstat under `linux/`, or NMON under `nmon/` when `--nmon` is set)
 - Oracle configuration for each instance (various details from system tables)
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack

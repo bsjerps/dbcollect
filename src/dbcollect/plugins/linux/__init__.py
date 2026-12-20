@@ -8,7 +8,7 @@ from plugins.base import Plugin
 from plugins.linux.collect import linux_info
 
 class LinuxPlugin(Plugin):
-    """Collect Linux host configuration, commands, files, and SAR data"""
+    """Collect Linux host configuration, commands, files, systemd units, and SAR data"""
     name  = 'linux'
     fatal = True
 
