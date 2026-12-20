@@ -17,11 +17,13 @@ def nmon_info(archive, args):
     archive.writestr('nmoninfo.json', nmoninfo.dump())
 
     for nmondir in nmondirs:
-        if not os.path.exists(nmondir):
+        if not os.path.isdir(nmondir):
             logging.error(Errors.E024, nmondir)
             continue
         for file in listdir(nmondir):
             path = os.path.join(nmondir, file)
+            if not os.path.isfile(path):
+                continue
             with open(path, 'rb') as f:
                 header = f.read(12)
             if header != b'AAA,progname':

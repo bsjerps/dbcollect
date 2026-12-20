@@ -68,7 +68,10 @@ class Instance():
         self.version   = self.meta['version_major']
         self.awrusage  = self.meta.pop('awrusage', 0)
         self.spusage   = self.meta.pop('statspack', 0)
-        self.cpus      = self.meta['cpus']
+        try:
+            self.cpus = max(1, int(self.meta['cpus']))
+        except (TypeError, ValueError, KeyError):
+            self.cpus = 1
 
     def sqlplus(self, quiet=False):
         """Create SQL*Plus session and initialize with header"""
