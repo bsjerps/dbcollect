@@ -5,6 +5,8 @@ from lib.compat import Progress
 from lib.errors import Errors
 from lib.config import linux_config, ROOTQUEUE_TIMEOUT
 from lib.jsonfile import JSONPlusCommand
+from plugins.proxmox import ProxmoxPlugin
+from plugins.proxmox.collect import queue_proxmox_root
 
 def run_root_commands(args, rootqueue):
     """Run the Linux root commands from the config"""
@@ -40,6 +42,14 @@ def root_worker(args, exchange):
         try:
             logging.info('Running root tasks')
             run_root_commands(args, exchange.queue)
+
+            try:
+                if ProxmoxPlugin().detect(args):
+                    queue_proxmox_root(args, exchange.queue)
+            except Full:
+                raise
+            except Exception as e: # pylint: disable=broad-exception-caught
+                logging.exception('Plugin proxmox collection failed: %s', e)
 
             exchange.queue.put(None, timeout=ROOTQUEUE_TIMEOUT)
 

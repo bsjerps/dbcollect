@@ -26,8 +26,10 @@ It is written in Python 3.6 or higher and runs on Linux. Core collection always
 gathers OS configuration files and the output of system commands. Component
 plugins then collect product-specific data when that product is detected.
 Oracle is a plugin and still collects instance metadata plus AWR or Statspack
-reports. Additional plugins for Proxmox, Docker, PostgreSQL, MinIO (Silo) and
-Trino are present as detection stubs and will gain full collectors later.
+reports. The Proxmox plugin collects version, cluster, VM, storage, and report
+output plus core `/etc/pve` configuration when a Proxmox VE node is detected. Additional plugins
+for Docker, PostgreSQL, MinIO (Silo) and Trino are present as detection stubs
+and will gain full collectors later.
 
 The results are collected in a ZIP file named (default):
 `/tmp/dbcollect-<hostname>-<timestamp>.zip`
@@ -40,7 +42,8 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 - Host performance data (SAR/Sysstat or NMON)
 - Oracle configuration for each instance (various details from system tables)
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack
-- Plugin detection markers for Proxmox, Docker, PostgreSQL, MinIO (Silo) and Trino when those components are present
+- Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`) and `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`) when a Proxmox VE node is detected
+- Plugin detection markers for Docker, PostgreSQL, MinIO (Silo) and Trino when those components are present
 
 ## License
 
