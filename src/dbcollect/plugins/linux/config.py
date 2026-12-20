@@ -33,6 +33,7 @@ linux_config = {
         'systemctl_timers': 'systemctl list-timers',
         'sysstat_timer': 'systemctl show sysstat-collect.timer',
         'multipath_t': 'multipath -t',
+        'nvidia_smi': 'nvidia-smi',
     },
     'rootcommands': {
         'multipath_ll': 'multipath -ll',
@@ -43,6 +44,8 @@ linux_config = {
         'lshw_short': 'lshw -short',
         'lshw': 'lshw',
         'lshw_json': 'lshw -json',
+        'netstat_tulnp': 'netstat -tulnp',
+        'ss_tulnp': 'ss -tulnp',
         #'rpm_va': 'rpm -Va',
     },
     'files': [
