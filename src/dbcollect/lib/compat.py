@@ -87,11 +87,6 @@ class LinuxRelease():
         except Exception:
             raise ValueError('No OS release detected')
 
-def check_python_version():
-    """Abort if Python has a too low version"""
-    if sys.version_info < (3, 6):
-        sys.exit("Requires Python 3.6 or higher")
-
 def quiet():
     """Redirect all output on stdout to /dev/null"""
     sys.stdout = open('/dev/null','w')

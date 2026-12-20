@@ -5,22 +5,14 @@ Copyright (c) 2024 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 import sys
+import logging, argparse
 
-try:
-    import logging, argparse
-    from lib.compat import check_python_version
-    check_python_version()
-
-    from lib.config import versioninfo
-    from lib.errors import ErrorHelp, DBWorkerFailed, CustomException
-    from lib.jsonfile import buildinfo
-    from modules.collector import collect_wrapper
-    from modules.updater import update
-    from modules.tools import cleanup_archives, run_sql, completions
-
-except ImportError as e:
-    print(e)
-    sys.exit(10)
+from lib.config import versioninfo
+from lib.errors import ErrorHelp, DBWorkerFailed, CustomException
+from lib.jsonfile import buildinfo
+from modules.collector import collect_wrapper
+from modules.updater import update
+from modules.tools import cleanup_archives, run_sql, completions
 
 sys.dont_write_bytecode = True
 
