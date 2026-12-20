@@ -4,7 +4,7 @@ Copyright (c) 2025 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 
-import sys, os, platform, logging, time, pwd
+import sys, os, errno, platform, logging, time, pwd
 from datetime import datetime
 
 try:
@@ -134,6 +134,7 @@ class JSONPlusCommand(JSONPlus):
         self.info['command']    = cmd
         self.info['user']       = user
         self.info['returncode'] = None
+        self.missing = False
 
         """
         Execute a command and return the output with the header.
@@ -176,6 +177,7 @@ class JSONPlusCommand(JSONPlus):
             self.info['status']     = 'ERROR'
             self.errors             = strerror(e.errno)
             self.info['returncode'] = None
+            self.missing            = e.errno == errno.ENOENT
 
         except Exception as e: # pylint: disable=broad-exception-caught
             logging.debug('Error on %s: %s', cmd, e)

@@ -217,7 +217,7 @@ def get_linux_commands(args, archive):
             continue
 
         df = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        archive.writestr(f'linux/cmd/{tag}.jsonp', df.jsonp())
+        archive.store_command('linux', f'linux/cmd/{tag}.jsonp', df)
 
 def get_linux_files(args, archive):
     """Get linux files from configuration"""

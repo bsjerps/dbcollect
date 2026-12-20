@@ -24,7 +24,7 @@ def proxmox_info(archive, args):
     progress = Progress(args)
     for tag, cmd in proxmox_config['commands'].items():
         df = JSONPlusCommand(args, cmd=cmd, progress=progress)
-        archive.writestr(f'proxmox/cmd/{tag}.jsonp', df.jsonp())
+        archive.store_command('proxmox', f'proxmox/cmd/{tag}.jsonp', df)
 
     progress.clear()
 

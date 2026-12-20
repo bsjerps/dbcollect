@@ -51,11 +51,11 @@ def oracle_info(archive, args):
         listener_cmd  = f'{os.path.join(orahome, "bin/lsnrctl")} status'
 
         jp = JSONPlusCommand(args, cmd=lspatches_cmd, ORACLE_HOME=orahome)
-        archive.writestr(f'oracle/orahome_{i+1}/lspatches.jsonp', jp.jsonp())
+        archive.store_command('oracle', f'oracle/orahome_{i+1}/lspatches.jsonp', jp)
 
         # Get Listener services
         jp = JSONPlusCommand(args, cmd=listener_cmd, ORACLE_HOME=orahome)
-        archive.writestr(f'oracle/orahome_{i+1}/listener.jsonp', jp.jsonp())
+        archive.store_command('oracle', f'oracle/orahome_{i+1}/listener.jsonp', jp)
 
     msg = 'No reports'
     starttime = time.time()

@@ -8,7 +8,7 @@ import os, logging
 from datetime import datetime
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from lib.compat import strerror
+from lib.compat import strerror, dump_json
 from lib.config import versioninfo
 from lib.errors import Errors, CustomException
 
@@ -28,6 +28,7 @@ class Archive():
             logging.info('Overwriting previous zip file')
 
         self.zip = ZipFile(self.path,'w', ZIP_DEFLATED, allowZip64=True)
+        self.missing_commands = {}
 
         comment = f'dbcollect version={versioninfo["version"]} hostname={self.prefix}'
         self.zip.comment = comment.encode('utf-8')
@@ -80,3 +81,31 @@ class Archive():
         except Exception as e: # pylint: disable=broad-exception-caught
             logging.error(Errors.W003, tag, str(e))
             raise CustomException(Errors.E012, tag, str(e))
+
+    def record_missing_command(self, plugin, command, error):
+        """Record a command that could not be executed because it was not found"""
+        entries = self.missing_commands.setdefault(plugin, [])
+        if any(entry['command'] == command for entry in entries):
+            return
+        entries.append({
+            'command': command,
+            'error': error,
+        })
+
+    def store_command(self, plugin, tag, result):
+        """Write a command jsonp file, or record a missing command for plugin status"""
+        if getattr(result, 'missing', False):
+            logging.debug('Command not found for plugin %s: %s', plugin, result.info.get('command'))
+            self.record_missing_command(plugin, result.info.get('command'), result.errors)
+            return False
+        self.writestr(tag, result.jsonp())
+        return True
+
+    def write_plugin_status(self):
+        """Write per-plugin status.json files for commands that were not found"""
+        for plugin, commands in sorted(self.missing_commands.items()):
+            payload = {
+                'plugin': plugin,
+                'failed_commands': commands,
+            }
+            self.writestr(f'{plugin}/status.json', dump_json(payload) + '\n')

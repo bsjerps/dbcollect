@@ -48,7 +48,7 @@ def docker_info(archive, args):
     progress = Progress(args)
     for tag, cmd in docker_config['commands'].items():
         df = JSONPlusCommand(args, cmd=docker_command(cmd), progress=progress)
-        archive.writestr(f'docker/cmd/{tag}.jsonp', df.jsonp())
+        archive.store_command('docker', f'docker/cmd/{tag}.jsonp', df)
 
     progress.clear()
 

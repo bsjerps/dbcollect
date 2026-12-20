@@ -104,7 +104,11 @@ def get_root_tasks(archive, exchange):
             if obj is None:
                 break
 
-            archive.writestr(obj.name, obj.jsonp())
+            if obj.info.get('mediatype') == 'command':
+                plugin = obj.name.split('/', 1)[0]
+                archive.store_command(plugin, obj.name, obj)
+            else:
+                archive.writestr(obj.name, obj.jsonp())
 
         except Empty:
             # Break on timeout (usually caused by long-running root tasks or errors in root worker)
@@ -176,6 +180,7 @@ def dbcollect_worker(args, exchange, user):
                 logging.error(Errors.E008, system)
 
             run_plugins(archive, args)
+            archive.write_plugin_status()
 
             # If there was no exception, ZIP file was created successfully
             logging.info('Zip file %s is created succesfully.', archive.path)
