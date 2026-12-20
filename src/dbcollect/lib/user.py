@@ -104,10 +104,14 @@ def usergroups():
 
 def getuser(uid):
     """Return the username for a given uid"""
-    uinfo = pwd.getpwuid(uid)
-    return uinfo.pw_name
+    try:
+        return pwd.getpwuid(uid).pw_name
+    except KeyError:
+        return str(uid)
 
 def getgroup(gid):
     """Return the groupname for a given gid"""
-    ginfo = grp.getgrgid(gid)
-    return ginfo.gr_name
+    try:
+        return grp.getgrgid(gid).gr_name
+    except KeyError:
+        return str(gid)

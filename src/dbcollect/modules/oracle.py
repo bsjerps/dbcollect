@@ -9,7 +9,7 @@ from datetime import timedelta
 from multiprocessing import Process
 from queue import Empty
 
-from lib.errors import Errors, CustomException
+from lib.errors import Errors, CustomException, SQLPlusError, SQLTimeout
 from lib.detect import get_instances
 from lib.multiproc import Shared, Tempdir
 from lib.jsonfile import JSONPlusCommand
@@ -30,8 +30,17 @@ def oracle_info(archive, args):
 
     for sid, orahome, connectstring in get_instances(args):
         orahomes.append(orahome)
-        instance = Instance(tempdir, sid, orahome, connectstring, timeout=args.timeout)
-        instance.get_jobs(args)
+        try:
+            instance = Instance(tempdir, sid, orahome, connectstring, timeout=args.timeout)
+        except (SQLPlusError, SQLTimeout) as e:
+            logging.error(*e.args)
+            continue
+
+        try:
+            instance.get_jobs(args)
+        except (SQLPlusError, SQLTimeout) as e:
+            logging.error(*e.args)
+
         total_jobs += instance.num_jobs
         logging.info('%s: generating %s workload reports', sid, instance.num_jobs)
         instances.append(instance)
@@ -50,6 +59,8 @@ def oracle_info(archive, args):
 
     msg = 'No reports'
     starttime = time.time()
+    incomplete = []
+    generator_failed = None
     for instance in instances:
         shared    = Shared(args, instance, tempdir)
         dbidir    = os.path.join(tempdir, 'dbinfo')
@@ -142,9 +153,15 @@ def oracle_info(archive, args):
             os.unlink(path)
 
         if any([worker.exitcode for worker in workers]):
-            raise CustomException(Errors.E039, instance.sid)
+            incomplete.append(instance.sid)
 
-        if generator.exitcode:
-            raise CustomException(Errors.E023, generator.exitcode)
+        elif generator.exitcode:
+            generator_failed = generator.exitcode
+
+    if incomplete:
+        raise CustomException(Errors.E039, ','.join(incomplete))
+
+    if generator_failed:
+        raise CustomException(Errors.E023, generator_failed)
 
     logging.info(msg)

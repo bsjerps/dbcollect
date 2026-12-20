@@ -199,8 +199,8 @@ def dbcollect_worker(args, exchange, user):
                 print('Contents of the dbcollect logfile:')
                 print(data)
 
-        except IOError as e:
-            logging.error(Errors.E012, DBCOLLECT_LOG, strerror(e.errno))
+        except (IOError, CustomException) as e:
+            logging.error(Errors.E012, DBCOLLECT_LOG, e)
 
         except UnboundLocalError:
             # Just to prevent linter errors

@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from lib.compat import strerror
 from lib.config import versioninfo
-from lib.errors import Errors
+from lib.errors import Errors, CustomException
 
 class Archive():
     """
@@ -78,4 +78,5 @@ class Archive():
             self.zip.writestr(os.path.join(self.prefix, tag.lstrip('/')), data)
 
         except Exception as e: # pylint: disable=broad-exception-caught
-            logging.warning(Errors.W003, tag, str(e))
+            logging.error(Errors.W003, tag, str(e))
+            raise CustomException(Errors.E012, tag, str(e))
