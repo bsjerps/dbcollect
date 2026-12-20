@@ -17,8 +17,8 @@ from lib.jsonfile import JSONPlusMeta
 from lib.archive import Archive
 
 from modules.rootworker import root_worker
-from modules.oracle import oracle_info
 from modules.syscollect import host_info
+from plugins import PLUGINS
 
 class Exchange():
     """Container class for sharing between multiple processes"""
@@ -112,6 +112,32 @@ def get_root_tasks(archive, exchange):
             logging.error(Errors.E046)
             break
 
+def run_plugins(archive, args):
+    """Detect and run bundled component plugins after Linux collection"""
+    for plugin in PLUGINS:
+        if plugin.skip(args):
+            logging.info('Skipping %s collection', plugin.name)
+            continue
+
+        try:
+            detected = plugin.detect(args)
+        except Exception as e: # pylint: disable=broad-exception-caught
+            if plugin.fatal:
+                raise
+            logging.exception('Plugin %s detection failed: %s', plugin.name, e)
+            continue
+
+        if not detected:
+            logging.debug('%s not detected, skipping', plugin.name)
+            continue
+
+        try:
+            plugin.collect(archive, args)
+        except Exception as e: # pylint: disable=broad-exception-caught
+            if plugin.fatal:
+                raise
+            logging.exception('Plugin %s collection failed: %s', plugin.name, e)
+
 def dbcollect_worker(args, exchange, user):
     """Runs most of the work as non-root user"""
     try:
@@ -148,8 +174,7 @@ def dbcollect_worker(args, exchange, user):
             if not args.no_sys:
                 host_info(archive, args)
 
-            if not args.no_ora:
-                oracle_info(archive, args)
+            run_plugins(archive, args)
 
             # If there was no exception, ZIP file was created successfully
             logging.info('Zip file %s is created succesfully.', archive.path)

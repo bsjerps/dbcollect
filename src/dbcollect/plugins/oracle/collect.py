@@ -10,13 +10,13 @@ from multiprocessing import Process
 from queue import Empty
 
 from lib.errors import Errors, CustomException, SQLPlusError, SQLTimeout
-from lib.detect import get_instances
-from lib.multiproc import Shared, Tempdir
 from lib.jsonfile import JSONPlusCommand
 from lib.compat import Progress
-from .awrstrip import awrstrip
-from .instance import Instance
-from .workers import job_generator, job_processor, info_processor
+from plugins.oracle.detect import get_instances
+from plugins.oracle.multiproc import Shared, Tempdir
+from plugins.oracle.awrstrip import awrstrip
+from plugins.oracle.instance import Instance
+from plugins.oracle.workers import job_generator, job_processor, info_processor
 
 def oracle_info(archive, args):
     """Collect Oracle config and workload data"""

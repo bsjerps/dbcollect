@@ -7,7 +7,7 @@ import os, re, logging, pwd, grp
 
 from lib.errors import Errors, CustomException, SQLError, OracleNotAvailable, LogonDenied, SQLConnectionError, SQLPlusError, SQLTimeout
 from lib.compat import load_file, execute
-from lib.sqlplus import sqlplus
+from plugins.oracle.sqlplus import sqlplus
 
 def sqlplus_status(args, sid, orahome, connectstring):
     """Get instance status"""

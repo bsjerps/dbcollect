@@ -11,7 +11,7 @@ from subprocess import TimeoutExpired
 
 from lib.compat import get_pkg_resource
 from lib.errors import Errors, SQLPlusError, SQLTimeout
-from lib.sqlplus import sqlplus
+from plugins.oracle.sqlplus import sqlplus
 
 class Job():
     """AWR/Statspack job definition"""
@@ -86,7 +86,7 @@ class Instance():
 
     def script(self, name, header=None):
         """Run SQL*Plus query and return the output. Log errors if they appear"""
-        sql = get_pkg_resource('sql', name + '.sql')
+        sql = get_pkg_resource('plugins.oracle.sql', name + '.sql')
         proc = self.sqlplus()
         if header:
             proc.stdin.write(header)

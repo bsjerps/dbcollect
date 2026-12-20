@@ -9,9 +9,9 @@ from queue import Empty, Full
 
 from lib.errors import Errors, SQLError, SQLTimeout
 from lib.compat import Progress, load_file, get_pkg_resource
-from lib.config import dbinfo_config
 from lib.jsonfile import JSONPlusDBInfo
 from lib.log import exception_handler
+from plugins.oracle.config import dbinfo_config
 
 class Session():
     """SQL*Plus worker session"""
@@ -120,7 +120,7 @@ class Session():
         logging.info('%s: Running dbinfo scripts', self.sid)
 
         progress = Progress(self.args)
-        header   = get_pkg_resource('sql', 'dbinfo/header.sql')
+        header   = get_pkg_resource('plugins.oracle.sql', 'dbinfo/header.sql')
 
         for scriptname in self.genscripts():
             if self.args.skip_sql and scriptname in self.args.skip_sql.split(','):
@@ -130,7 +130,7 @@ class Session():
             msg = f'{self.sid}: Running dbinfo script {scriptname}'
             progress.message(msg)
 
-            query    = get_pkg_resource('sql', f'dbinfo/{scriptname}')
+            query    = get_pkg_resource('plugins.oracle.sql', f'dbinfo/{scriptname}')
             filename = f'{self.sid}_{scriptname.replace(".sql", ".txt")}'
             savename = f'{self.sid}_{scriptname.replace(".sql", ".jsonp")}'
             outfile  = os.path.join(self.tempdir, filename)

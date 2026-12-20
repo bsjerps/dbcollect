@@ -8,7 +8,7 @@ import os, sys, logging
 
 from lib.compat import strerror, get_pkg_resource, write_file
 from lib.errors import Errors
-from lib.config import dbinfo_config
+from plugins.oracle.config import dbinfo_config
 
 def cleanup_archives(args):
     """Cleanup all old dbcollect zip files in /tmp and --tempdir"""
@@ -54,8 +54,8 @@ def run_sql(args):
         return
 
     try:
-        header = get_pkg_resource('sql', 'dbinfo/header.sql')
-        sql    = get_pkg_resource('sql', f'dbinfo/{args.script}')
+        header = get_pkg_resource('plugins.oracle.sql', 'dbinfo/header.sql')
+        sql    = get_pkg_resource('plugins.oracle.sql', f'dbinfo/{args.script}')
         path   = os.path.join(args.tempdir, args.script)
 
         write_file(path, header + sql + 'exit;\n')
