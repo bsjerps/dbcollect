@@ -12,6 +12,7 @@ from lib.jsonfile import JSONPlusCommand, JSONPlusFile
 from plugins.docker.config import docker_config
 
 SAFE_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]*$')
+SAFE_PATH = re.compile(r'^/[^\s]+$')
 COMPOSE_FILENAMES = (
     'compose.yaml',
     'compose.yml',
@@ -100,6 +101,26 @@ def inspect_object_name(kind, inspect_data, fallback):
         return obj.get('Id') or fallback
 
     return obj.get('Name') or fallback
+
+def volume_mountpoint(inspect_data):
+    """Return a safe volume Mountpoint from docker volume inspect JSON"""
+    try:
+        objects = json.loads(inspect_data)
+        obj = objects[0]
+    except (TypeError, ValueError, IndexError, KeyError):
+        return None
+
+    if not isinstance(obj, dict):
+        return None
+
+    path = obj.get('Mountpoint') or ''
+    if not SAFE_PATH.match(path):
+        logging.debug('Skipping unsafe Docker volume path: %s', path)
+        return None
+    if '..' in path.split('/'):
+        logging.debug('Skipping Docker volume path with parent segments: %s', path)
+        return None
+    return path
 
 def safe_inspect_filename(name):
     """Make a Docker object name safe to use as an archive filename"""
@@ -221,6 +242,13 @@ def queue_docker_inspect(args, progress, rootqueue, kind, inspect_cmd, items, co
         if kind == 'containers' and jp.data:
             for path in compose_paths_from_inspect(jp.data):
                 add_compose_path(compose_paths, compose_seen, path)
+
+        if kind == 'volumes' and jp.data:
+            mountpoint = volume_mountpoint(jp.data)
+            if mountpoint:
+                du = JSONPlusCommand(args, cmd=f'du -ms {mountpoint}', progress=progress)
+                du.name = f'docker/volume_size/{filename}.jsonp'
+                rootqueue.put(du, timeout=ROOTQUEUE_TIMEOUT)
 
 def queue_docker_root(args, rootqueue):
     """Queue Docker root commands, inspect data, and config files for the archive"""
