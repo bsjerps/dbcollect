@@ -11,17 +11,30 @@ from lib.errors import Errors
 from lib.config import dbinfo_config
 
 def cleanup_archives(args):
-    """Cleanup all old dbcollect zip files in the tempdir (default /tmp)"""
+    """Cleanup all old dbcollect zip files in /tmp and --tempdir"""
 
-    logging.info('Cleaning up old dbcollect archives in %s', args.tempdir)
-    for file in os.listdir(args.tempdir):
-        if file.startswith('dbcollect-') and file.endswith('.zip'):
-            path = os.path.join(args.tempdir, file)
-            logging.info('Deleting %s', path)
-            try:
-                os.unlink(path)
-            except OSError as e:
-                logging.error(Errors.E004, e.filename, strerror(e.errno))
+    directories = []
+    for directory in ('/tmp', args.tempdir):
+        path = os.path.abspath(directory)
+        if path not in directories:
+            directories.append(path)
+
+    for directory in directories:
+        logging.info('Cleaning up old dbcollect archives in %s', directory)
+        try:
+            files = os.listdir(directory)
+        except OSError as e:
+            logging.error(Errors.E004, directory, strerror(e.errno))
+            continue
+
+        for file in files:
+            if file.startswith('dbcollect-') and file.endswith('.zip'):
+                path = os.path.join(directory, file)
+                logging.info('Deleting %s', path)
+                try:
+                    os.unlink(path)
+                except OSError as e:
+                    logging.error(Errors.E004, e.filename, strerror(e.errno))
 
 def run_sql(args):
     """Dump contents of the requested SQL script + header, so it can be executed manually with SQL*Plus"""

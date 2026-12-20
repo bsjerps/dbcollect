@@ -68,7 +68,10 @@ def oracle_info(archive, args):
         awrdir    = os.path.join(tempdir, 'awr')
         workers   = []
 
-        info_processor(shared)
+        try:
+            info_processor(shared)
+        except Exception as e: # pylint: disable=broad-exception-caught
+            logging.exception(Errors.E001, e)
 
         progress = Progress(args)
 

@@ -10,6 +10,7 @@ import sys, os, re, errno, logging, time, json
 from pkgutil import get_data
 
 from subprocess import Popen, PIPE, TimeoutExpired
+from lib.errors import Errors
 
 class Completed():
     """Results of running a Popen command"""
@@ -114,10 +115,14 @@ def load_files(*args):
     raise IOError(errno.ENOENT, ','.join(args))
 
 def listdir(directory):
-    """Return all files/dirs in dir, or empty list if not exists"""
+    """Return all files/dirs in dir, or empty list if not exists or unreadable"""
     if not os.path.isdir(directory):
         return []
-    return sorted(os.listdir(directory))
+    try:
+        return sorted(os.listdir(directory))
+    except OSError as e:
+        logging.error(Errors.E004, directory, strerror(e.errno))
+        return []
 
 def popen(cmd, **kwargs):
     """Wrapper for Popen with UTF-8 text mode"""

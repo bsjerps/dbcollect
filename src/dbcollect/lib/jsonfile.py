@@ -241,11 +241,22 @@ class JSONPlusDirectories(JSONPlus):
                 self.info['directories'].append({ 'directory': directory, 'exists': False })
                 continue
             files = []
-            for file in sorted(os.listdir(directory)):
+            try:
+                names = sorted(os.listdir(directory))
+            except OSError as e:
+                logging.error(Errors.E004, directory, strerror(e.errno))
+                self.info['directories'].append({ 'directory': directory, 'exists': True, 'readable': False })
+                continue
+
+            for file in names:
                 path = os.path.join(directory, file)
                 if not os.path.isfile(path):
                     continue
-                st = os.stat(path)
+                try:
+                    st = os.stat(path)
+                except OSError as e:
+                    logging.error(Errors.E004, path, strerror(e.errno))
+                    continue
                 files.append({
                     'path': path,
                     'size': st.st_size,

@@ -133,6 +133,7 @@ class Session():
             query    = get_pkg_resource('sql', f'dbinfo/{scriptname}')
             filename = f'{self.sid}_{scriptname.replace(".sql", ".txt")}'
             savename = f'{self.sid}_{scriptname.replace(".sql", ".jsonp")}'
+            outfile  = os.path.join(self.tempdir, filename)
 
             # Run the script and record the results
             try:
@@ -141,11 +142,13 @@ class Session():
                 jsonfile = JSONPlusDBInfo(self.instance, outfile, script=scriptname, elapsed=elapsed, status=status, returncode=rc)
                 jsonfile.save(os.path.join(self.tempdir, 'dbinfo', savename))
 
-            except SQLTimeout as e:
+            except (SQLTimeout, SQLError) as e:
                 logging.error(*e.args)
-
-            except SQLError as e:
-                logging.error(*e.args)
+                jsonfile = JSONPlusDBInfo(
+                    self.instance, outfile, script=scriptname, status='ERROR')
+                jsonfile.info['status'] = 'ERROR'
+                jsonfile.errors = e.args[0] % e.args[1:] if len(e.args) > 1 else str(e)
+                jsonfile.save(os.path.join(self.tempdir, 'dbinfo', savename))
 
     @property
     def runtime(self):
