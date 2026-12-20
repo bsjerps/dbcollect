@@ -4,12 +4,18 @@ Copyright (c) 2026 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 
-import logging
+import os, glob, logging
 
 from lib.compat import Progress
 from lib.config import ROOTQUEUE_TIMEOUT
 from lib.jsonfile import JSONPlusCommand, JSONPlusFile
 from plugins.proxmox.config import proxmox_config
+
+def queue_proxmox_file(path, progress, rootqueue):
+    """Queue one Proxmox file for the archive"""
+    jp = JSONPlusFile(path=path, progress=progress)
+    jp.name = f'proxmox{path}.jsonp'
+    rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
 
 def proxmox_info(archive, args):
     """Run the non-root Proxmox commands from the config"""
@@ -33,8 +39,11 @@ def queue_proxmox_root(args, rootqueue):
         rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
 
     for path in proxmox_config['files']:
-        jp = JSONPlusFile(path=path, progress=progress)
-        jp.name = f'proxmox{path}.jsonp'
-        rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
+        queue_proxmox_file(path, progress, rootqueue)
+
+    for pattern in proxmox_config['globs']:
+        for path in sorted(glob.glob(pattern)):
+            if os.path.isfile(path):
+                queue_proxmox_file(path, progress, rootqueue)
 
     progress.clear()

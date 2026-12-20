@@ -20,4 +20,7 @@ proxmox_config = {
         '/etc/pve/storage.cfg',
         '/etc/pve/datacenter.cfg',
     ],
+    'globs': [
+        '/etc/pve/nodes/*/qemu-server/*.conf',
+    ],
 }

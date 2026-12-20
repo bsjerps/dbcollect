@@ -42,7 +42,7 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 - Host performance data (SAR/Sysstat or NMON)
 - Oracle configuration for each instance (various details from system tables)
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack
-- Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`) and `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`) when a Proxmox VE node is detected
+- Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`), `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`), and VM configs (`/etc/pve/nodes/*/qemu-server/*.conf`) when a Proxmox VE node is detected
 - Plugin detection markers for Docker, PostgreSQL, MinIO (Silo) and Trino when those components are present
 
 ## License
