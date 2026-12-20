@@ -27,9 +27,11 @@ gathers OS configuration files and the output of system commands. Component
 plugins then collect product-specific data when that product is detected.
 Oracle is a plugin and still collects instance metadata plus AWR or Statspack
 reports. The Proxmox plugin collects version, cluster, VM, storage, and report
-output plus core `/etc/pve` configuration when a Proxmox VE node is detected. Additional plugins
-for Docker, PostgreSQL, MinIO (Silo) and Trino are present as detection stubs
-and will gain full collectors later.
+output plus core `/etc/pve` configuration when a Proxmox VE node is detected.
+The Docker plugin collects engine version, daemon configuration, inspect data
+for containers, images, networks, and volumes, plus Compose files when Docker
+is detected. Additional plugins for PostgreSQL, MinIO (Silo) and Trino are
+present as detection stubs and will gain full collectors later.
 
 The results are collected in a ZIP file named (default):
 `/tmp/dbcollect-<hostname>-<timestamp>.zip`
@@ -43,7 +45,8 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 - Oracle configuration for each instance (various details from system tables)
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack
 - Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`), `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`), and VM configs (`/etc/pve/nodes/*/qemu-server/*.conf`) when a Proxmox VE node is detected
-- Plugin detection markers for Docker, PostgreSQL, MinIO (Silo) and Trino when those components are present
+- Docker commands (`docker version`, `docker info`, container/image/network/volume lists, `docker compose ls`), inspect output for containers, images, networks, and volumes, daemon and systemd files (`/etc/docker/daemon.json`, `docker.service`), and Compose files referenced by stacks when Docker is detected
+- Plugin detection markers for PostgreSQL, MinIO (Silo) and Trino when those components are present
 
 ## License
 

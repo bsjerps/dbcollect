@@ -7,6 +7,8 @@ from lib.config import linux_config, ROOTQUEUE_TIMEOUT
 from lib.jsonfile import JSONPlusCommand
 from plugins.proxmox import ProxmoxPlugin
 from plugins.proxmox.collect import queue_proxmox_root
+from plugins.docker import DockerPlugin
+from plugins.docker.collect import queue_docker_root
 
 def run_root_commands(args, rootqueue):
     """Run the Linux root commands from the config"""
@@ -50,6 +52,14 @@ def root_worker(args, exchange):
                 raise
             except Exception as e: # pylint: disable=broad-exception-caught
                 logging.exception('Plugin proxmox collection failed: %s', e)
+
+            try:
+                if DockerPlugin().detect(args):
+                    queue_docker_root(args, exchange.queue)
+            except Full:
+                raise
+            except Exception as e: # pylint: disable=broad-exception-caught
+                logging.exception('Plugin docker collection failed: %s', e)
 
             exchange.queue.put(None, timeout=ROOTQUEUE_TIMEOUT)
 
