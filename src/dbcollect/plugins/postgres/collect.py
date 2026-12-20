@@ -4,7 +4,7 @@ Copyright (c) 2026 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 
-import os, re, glob, grp, errno, logging, pwd
+import os, re, grp, errno, logging, pwd
 from subprocess import Popen, PIPE
 
 from lib.compat import Progress, execute, TimeoutExpired, get_pkg_resource, write_file, strerror
@@ -20,6 +20,8 @@ CONFIG_NAMES = (
 )
 SAFE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
 POSTMASTER_RE = re.compile(r'^(?P<bin>\S*(?:postgres|postmaster))(?:\s|$)')
+CHILD_TITLE_RE = re.compile(r'^(?:postgres|postmaster):')
+NON_SERVER_FLAGS = frozenset(('--boot', '--check', '--describe-config', '--single', '-C'))
 
 def psql_bin(bindir=None):
     """Return the psql path used for collection commands"""
@@ -79,29 +81,94 @@ def postgres_info(archive, args):
 
     progress.clear()
 
-def parse_postmaster(user, args):
-    """Return cluster connection details from a postmaster command line, or None"""
-    words = args.split()
-    if not words or not POSTMASTER_RE.match(words[0]):
-        return None
-    if '-D' not in words and not any(word.startswith('--pgdata=') for word in words):
-        return None
+def is_postmaster_process(args):
+    """Return True if args look like a PostgreSQL postmaster, not a rewritten child"""
+    words = (args or '').split()
+    if not words or CHILD_TITLE_RE.match(words[0]) or CHILD_TITLE_RE.match(args or ''):
+        return False
+    if not POSTMASTER_RE.match(words[0]):
+        return False
+    return not any(word in NON_SERVER_FLAGS for word in words[1:])
 
+def pgdata_from_cmdline(words):
+    """Return PGDATA from postgres -D / --pgdata flags, or None"""
     datadir = None
-    config_file = None
-    for i, word in enumerate(words):
+    i = 1
+    while i < len(words):
+        word = words[i]
         if word == '-D' and i + 1 < len(words):
             datadir = words[i + 1]
+            i += 2
+            continue
+        if word.startswith('-D') and word != '-D' and not word.startswith('--'):
+            datadir = word[2:]
+        elif word == '--pgdata' and i + 1 < len(words):
+            datadir = words[i + 1]
+            i += 2
+            continue
         elif word.startswith('--pgdata='):
             datadir = word.split('=', 1)[1]
-        elif word == '-c' and i + 1 < len(words) and words[i + 1].startswith('config_file='):
+        i += 1
+    return datadir or None
+
+def read_proc_environ(pid, key):
+    """Return one environment variable from /proc/<pid>/environ, or None"""
+    if not pid:
+        return None
+    try:
+        with open(f'/proc/{pid}/environ', 'rb') as handle:
+            data = handle.read()
+    except OSError:
+        return None
+
+    prefix = f'{key}='.encode('utf-8')
+    for item in data.split(b'\0'):
+        if item.startswith(prefix):
+            value = item[len(prefix):].decode('utf-8', errors='replace').strip()
+            return value or None
+    return None
+
+def resolve_datadir(datadir, pid=None):
+    """Return an absolute PGDATA path, using the process cwd for relative values"""
+    if not datadir:
+        return None
+    if os.path.isabs(datadir):
+        return os.path.normpath(datadir)
+
+    cwd = None
+    if pid:
+        try:
+            cwd = os.readlink(f'/proc/{pid}/cwd')
+        except OSError:
+            cwd = None
+    if cwd:
+        return os.path.normpath(os.path.join(cwd, datadir))
+    return os.path.abspath(datadir)
+
+def config_file_from_cmdline(words):
+    """Return config_file from postgres -c flags, or None"""
+    config_file = None
+    for i, word in enumerate(words):
+        if word == '-c' and i + 1 < len(words) and words[i + 1].startswith('config_file='):
             config_file = words[i + 1].split('=', 1)[1]
         elif word.startswith('config_file='):
             config_file = word.split('=', 1)[1]
+    return config_file or None
 
+def parse_postmaster(user, args, pid=None, environ_pgdata=None):
+    """Return cluster connection details from a postmaster command line or PGDATA, or None"""
+    if not is_postmaster_process(args):
+        return None
+
+    words = args.split()
+    datadir = pgdata_from_cmdline(words)
+    if not datadir:
+        datadir = environ_pgdata or read_proc_environ(pid, 'PGDATA')
+    datadir = resolve_datadir(datadir, pid)
     if not datadir:
         return None
 
+    config_file = config_file_from_cmdline(words)
     bindir = os.path.dirname(words[0]) if os.path.isabs(words[0]) else None
     cluster = os.path.basename(datadir.rstrip('/')) or 'cluster'
     parent = os.path.basename(os.path.dirname(datadir.rstrip('/')))
@@ -110,6 +177,7 @@ def parse_postmaster(user, args):
 
     return {
         'user': user,
+        'pid': pid,
         'datadir': datadir,
         'config_file': config_file,
         'bindir': bindir,
@@ -134,18 +202,20 @@ def read_postmaster_pid(datadir):
 def discover_clusters():
     """Return running PostgreSQL clusters from the process list"""
     try:
-        ps_out = execute('ps -eo user,args')
+        ps_out = execute('ps -eo pid,user,args')
     except OSError:
         return []
 
     clusters = []
     seen = set()
     for line in ps_out.stdout.splitlines():
-        parts = line.split(None, 1)
-        if len(parts) != 2:
+        parts = line.split(None, 2)
+        if len(parts) != 3:
             continue
-        user, args = parts
-        cluster = parse_postmaster(user, args)
+        pid, user, args = parts
+        if not pid.isdigit():
+            continue
+        cluster = parse_postmaster(user, args, pid=pid)
         if not cluster:
             continue
         key = cluster['datadir']
@@ -191,22 +261,13 @@ def cluster_config_paths(cluster):
     return paths
 
 def discover_config_files(clusters):
-    """Return PostgreSQL config files from clusters, static paths and globs"""
+    """Return PostgreSQL config files from discovered cluster data directories"""
     paths = []
     seen = set()
 
     for cluster in clusters:
         for path in cluster_config_paths(cluster):
             add_config_path(paths, seen, path)
-
-    for path in postgres_config['files']:
-        if os.path.isfile(path):
-            add_config_path(paths, seen, path)
-
-    for pattern in postgres_config['globs']:
-        for path in sorted(glob.glob(pattern)):
-            if os.path.isfile(path):
-                add_config_path(paths, seen, path)
 
     return paths
 
