@@ -9,6 +9,8 @@ from plugins.proxmox import ProxmoxPlugin
 from plugins.proxmox.collect import queue_proxmox_root
 from plugins.docker import DockerPlugin
 from plugins.docker.collect import queue_docker_root
+from plugins.postgres import PostgresPlugin
+from plugins.postgres.collect import queue_postgres_root
 
 def root_worker(args, exchange):
     """Collect root-only data and send it to the dbcollect worker"""
@@ -54,6 +56,14 @@ def root_worker(args, exchange):
                 raise
             except Exception as e: # pylint: disable=broad-exception-caught
                 logging.exception('Plugin docker collection failed: %s', e)
+
+            try:
+                if PostgresPlugin().detect(args):
+                    queue_postgres_root(args, exchange.queue)
+            except Full:
+                raise
+            except Exception as e: # pylint: disable=broad-exception-caught
+                logging.exception('Plugin postgres collection failed: %s', e)
 
             exchange.queue.put(None, timeout=ROOTQUEUE_TIMEOUT)
 
