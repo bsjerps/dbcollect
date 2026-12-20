@@ -68,6 +68,7 @@ linux_config = {
         '/etc/motd',
         '/etc/multipath.conf',
         '/etc/nsswitch.conf',
+        '/etc/keepalived/keepalived.conf',
         '/etc/oratab',
     ],
 }
