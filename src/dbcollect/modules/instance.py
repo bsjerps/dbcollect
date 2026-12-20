@@ -10,7 +10,7 @@ import json, re, logging
 from subprocess import TimeoutExpired
 
 from lib.compat import get_pkg_resource
-from lib.errors import Errors, ReportingError, SQLPlusError, SQLTimeout
+from lib.errors import Errors, SQLPlusError, SQLTimeout
 from lib.sqlplus import sqlplus
 
 class Job():
@@ -128,7 +128,8 @@ class Instance():
             logging.info('%s: No awr, Statspack detected', self.sid)
 
         else:
-            raise ReportingError(Errors.E021 % self.sid)
+            logging.error(Errors.E021, self.sid)
+            return
 
         inc_rac  = '0' if args.no_rac  else '1'
         inc_stby = '0' if args.no_stby else '1'

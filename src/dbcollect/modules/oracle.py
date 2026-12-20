@@ -90,7 +90,8 @@ def oracle_info(archive, args):
                     logging.debug('Stripped SQL code from %s', filename)
 
                 # Store the file and remove from FS
-                archive.store(path, f'oracle/{instance.sid}/{filename}')
+                if not archive.store(path, f'oracle/{instance.sid}/{filename}'):
+                    raise CustomException(Errors.E012, path, 'ZIP store failed')
                 os.unlink(path)
 
                 # Housekeeping
@@ -116,12 +117,12 @@ def oracle_info(archive, args):
         progress.clear()
         logging.info('%s: Workers completed', instance.sid)
 
-        # Clean hanging jobs
-        while True:
+        # Drain leftover jobs so a blocked generator can finish after workers exit
+        while generator.is_alive():
             try:
-                shared.jobs.get_nowait()
+                shared.jobs.get(timeout=1)
             except Empty:
-                break
+                pass
 
         logging.debug('%s: Waiting for job generator', instance.sid)
         generator.join()
@@ -130,12 +131,14 @@ def oracle_info(archive, args):
         # Pick up DBInfo and Log files
         for filename in os.listdir(dbidir):
             path = os.path.join(dbidir, filename)
-            archive.store(path, f'oracle/dbinfo/{filename}')
+            if not archive.store(path, f'oracle/dbinfo/{filename}'):
+                raise CustomException(Errors.E012, path, 'ZIP store failed')
             os.unlink(path)
 
         for filename in os.listdir(dbldir):
             path = os.path.join(dbldir, filename)
-            archive.store(path, f'oracle/log/{filename}')
+            if not archive.store(path, f'oracle/log/{filename}'):
+                raise CustomException(Errors.E012, path, 'ZIP store failed')
             os.unlink(path)
 
         if any([worker.exitcode for worker in workers]):

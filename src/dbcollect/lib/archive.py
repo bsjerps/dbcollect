@@ -56,18 +56,21 @@ class Archive():
 
         if not os.path.isfile(path):
             logging.debug("Skipping %s (nonexisting)", path)
-            return
+            return False
 
         try:
             self.zip.write(path, fulltag)
+            return True
 
         except OSError as e:
             if not ignore:
                 logging.error(Errors.E004, e.filename, strerror(e.errno))
+            return False
 
         except IOError as e: # pylint: disable=duplicate-except
             if not ignore:
                 logging.error(Errors.E005, e.filename, strerror(e.errno))
+            return False
 
     def writestr(self, tag, data):
         """Store a string in the archive using tag"""
