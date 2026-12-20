@@ -17,6 +17,7 @@ linux_config = {
         'df_PT': 'df -PT',
         'ip_links': 'ip -o link show',
         'ip_addrs': 'ip -o addr show',
+        'ip_routes': 'ip -o route show',
         'sysctl': 'sysctl -a',
         'sar_v': 'sar -V',
         'numactl_hw': 'numactl --hardware',
