@@ -34,9 +34,10 @@ core `/etc/pve` configuration when a Proxmox VE node is detected. The Docker
 plugin collects engine version, daemon configuration, inspect data for
 containers, images, networks, and volumes, volume sizes, plus Compose files
 when Docker is detected. The PostgreSQL plugin collects `psql --version`,
-cluster files (`pg_hba.conf`, `pg_ident.conf`, `postgresql.conf`,
-`postgresql.auto.conf`) and packaged SQL inventory queries when PostgreSQL is
-detected. Additional plugins for MinIO (Silo) and Trino are present as
+per-cluster files (`pg_hba.conf`, `pg_ident.conf`, `postgresql.conf`,
+`postgresql.auto.conf`) under `postgres/cluster_<port>/config`, and packaged
+SQL inventory queries when a PostgreSQL server process is running. Additional
+plugins for MinIO (Silo) and Trino are present as
 detection stubs and will gain full collectors later.
 
 The results are collected in a ZIP file named (default):
@@ -52,7 +53,7 @@ For the advanced analyzer (LoadMaster), send the entire ZIP file (via secure FTP
 - Oracle AWR reports (for a default period of 10 days for each instance) or (alternatively) Statspack
 - Proxmox commands (`pveversion -v`, `pvecm status`, `qm list --full`, `pvesm status`, `pvereport`), `/etc/pve` files (`corosync.conf`, `storage.cfg`, `datacenter.cfg`), and VM configs (`/etc/pve/nodes/*/qemu-server/*.conf`) when a Proxmox VE node is detected
 - Docker commands (`docker version`, `docker info`, container/image/network/volume lists, `docker compose ls`), inspect output for containers, images, networks, and volumes, `du -ms` size for each volume mountpoint, daemon and systemd files (`/etc/docker/daemon.json`, `docker.service`), and Compose files referenced by stacks when Docker is detected
-- PostgreSQL `psql --version`, cluster files (`pg_hba.conf`, `pg_ident.conf`, `postgresql.conf`, `postgresql.auto.conf`), and SQL inventory output when PostgreSQL is detected
+- PostgreSQL `psql --version`, per-cluster files (`pg_hba.conf`, `pg_ident.conf`, `postgresql.conf`, `postgresql.auto.conf`) under `postgres/cluster_<port>/config`, and SQL inventory output when a PostgreSQL server process is running
 - Plugin detection markers for MinIO (Silo) and Trino when those components are present
 
 ## License

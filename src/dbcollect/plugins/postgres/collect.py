@@ -19,9 +19,10 @@ CONFIG_NAMES = (
     'postgresql.auto.conf',
 )
 SAFE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
-POSTMASTER_RE = re.compile(r'^(?P<bin>\S*(?:postgres|postmaster))(?:\s|$)')
-CHILD_TITLE_RE = re.compile(r'^(?:postgres|postmaster):')
+POSTGRES_RE = re.compile(r'^(?P<bin>\S*postgres)(?:\s|$)')
+CHILD_TITLE_RE = re.compile(r'^postgres:')
 NON_SERVER_FLAGS = frozenset(('--boot', '--check', '--describe-config', '--single', '-C'))
+PORT_LINE_RE = re.compile(r'^\s*port\s*=\s*(\d+)')
 
 def psql_bin(bindir=None):
     """Return the psql path used for collection commands"""
@@ -37,10 +38,6 @@ def psql_bin(bindir=None):
 def postgres_command(template, bindir=None):
     """Fill the psql path into a command template"""
     return template.format(psql=psql_bin(bindir))
-
-def safe_cluster_name(name):
-    """Make a cluster identifier safe to use as an archive directory"""
-    return safe_archive_name(name, 'cluster')
 
 def safe_archive_name(name, fallback):
     """Make a cluster or database identifier safe to use as an archive directory"""
@@ -64,10 +61,11 @@ def unique_archive_name(name, used, fallback):
             return candidate
         n += 1
 
-def queue_postgres_file(path, progress, rootqueue):
-    """Queue one PostgreSQL config file for the archive"""
+def queue_postgres_file(path, cluster, progress, rootqueue):
+    """Queue one PostgreSQL config file under the cluster config directory"""
     jp = JSONPlusFile(path=path, progress=progress)
-    jp.name = f'postgres{path}.jsonp'
+    archive_name = unique_archive_name(os.path.basename(path), cluster['config_names'], 'config')
+    jp.name = f'postgres/{cluster["name"]}/config/{archive_name}.jsonp'
     rootqueue.put(jp, timeout=ROOTQUEUE_TIMEOUT)
 
 def postgres_info(archive, args):
@@ -81,12 +79,12 @@ def postgres_info(archive, args):
 
     progress.clear()
 
-def is_postmaster_process(args):
-    """Return True if args look like a PostgreSQL postmaster, not a rewritten child"""
+def is_postgres_server(args):
+    """Return True if args look like a PostgreSQL server, not a rewritten child"""
     words = (args or '').split()
     if not words or CHILD_TITLE_RE.match(words[0]) or CHILD_TITLE_RE.match(args or ''):
         return False
-    if not POSTMASTER_RE.match(words[0]):
+    if not POSTGRES_RE.match(words[0]):
         return False
     return not any(word in NON_SERVER_FLAGS for word in words[1:])
 
@@ -145,6 +143,19 @@ def resolve_datadir(datadir, pid=None):
         return os.path.normpath(os.path.join(cwd, datadir))
     return os.path.abspath(datadir)
 
+def cmdline_option(words, names, prefixes=()):
+    """Return the value of a command-line option, or None"""
+    i = 1
+    while i < len(words):
+        word = words[i]
+        if word in names and i + 1 < len(words):
+            return words[i + 1]
+        for prefix in prefixes:
+            if word.startswith(prefix) and word != prefix:
+                return word[len(prefix):]
+        i += 1
+    return None
+
 def config_file_from_cmdline(words):
     """Return config_file from postgres -c flags, or None"""
     config_file = None
@@ -155,9 +166,42 @@ def config_file_from_cmdline(words):
             config_file = word.split('=', 1)[1]
     return config_file or None
 
-def parse_postmaster(user, args, pid=None, environ_pgdata=None):
-    """Return cluster connection details from a postmaster command line or PGDATA, or None"""
-    if not is_postmaster_process(args):
+def port_from_cmdline(words):
+    """Return the listen port from postgres command-line flags, or None"""
+    port = cmdline_option(words, ('-p', '--port'), prefixes=('--port=',))
+    if port:
+        return port
+    for word in words[1:]:
+        if word.startswith('-p') and word != '-p' and not word.startswith('--') and word[2:].isdigit():
+            return word[2:]
+    for i, word in enumerate(words):
+        if word == '-c' and i + 1 < len(words) and words[i + 1].startswith('port='):
+            return words[i + 1].split('=', 1)[1]
+        if word.startswith('port='):
+            return word.split('=', 1)[1]
+    return None
+
+def socket_from_cmdline(words):
+    """Return the Unix socket directory from postgres command-line flags, or None"""
+    return cmdline_option(words, ('-k',), prefixes=())
+
+def port_from_config(config_file):
+    """Return the listen port from postgresql.conf when readable"""
+    if not config_file:
+        return None
+    try:
+        with open(config_file, encoding='utf-8', errors='replace') as handle:
+            for line in handle:
+                match = PORT_LINE_RE.match(line.split('#', 1)[0])
+                if match:
+                    return match.group(1)
+    except OSError:
+        return None
+    return None
+
+def parse_postgres_server(user, args, pid=None, environ_pgdata=None):
+    """Return cluster connection details from a postgres server command line or PGDATA, or None"""
+    if not is_postgres_server(args):
         return None
 
     words = args.split()
@@ -169,11 +213,11 @@ def parse_postmaster(user, args, pid=None, environ_pgdata=None):
         return None
 
     config_file = config_file_from_cmdline(words)
+    if config_file:
+        config_file = resolve_datadir(config_file, pid)
     bindir = os.path.dirname(words[0]) if os.path.isabs(words[0]) else None
-    cluster = os.path.basename(datadir.rstrip('/')) or 'cluster'
-    parent = os.path.basename(os.path.dirname(datadir.rstrip('/')))
-    if parent and parent not in ('.', '/', 'data', 'pgsql', 'postgresql'):
-        cluster = f'{parent}_{cluster}'
+    port = port_from_cmdline(words) or port_from_config(config_file) or port_from_config(os.path.join(datadir, 'postgresql.conf')) or '5432'
+    host = socket_from_cmdline(words) or '/var/run/postgresql'
 
     return {
         'user': user,
@@ -181,13 +225,15 @@ def parse_postmaster(user, args, pid=None, environ_pgdata=None):
         'datadir': datadir,
         'config_file': config_file,
         'bindir': bindir,
-        'name': safe_cluster_name(cluster),
-        'port': '5432',
-        'host': '/var/run/postgresql',
+        'name': None,
+        'port': port,
+        'host': host,
+        'config_names': set(),
+        'collected': set(),
     }
 
-def read_postmaster_pid(datadir):
-    """Return port and socket directory from postmaster.pid when readable"""
+def read_pidfile(datadir):
+    """Return port and socket directory from the PostgreSQL pid file when readable"""
     path = os.path.join(datadir, 'postmaster.pid')
     try:
         with open(path, encoding='utf-8', errors='replace') as handle:
@@ -199,15 +245,14 @@ def read_postmaster_pid(datadir):
     host = lines[4] if len(lines) > 4 and lines[4] else None
     return port, host
 
-def discover_clusters():
-    """Return running PostgreSQL clusters from the process list"""
+def list_processes():
+    """Return pid, user, and args tuples from the process list"""
     try:
         ps_out = execute('ps -eo pid,user,args')
     except OSError:
         return []
 
-    clusters = []
-    seen = set()
+    processes = []
     for line in ps_out.stdout.splitlines():
         parts = line.split(None, 2)
         if len(parts) != 3:
@@ -215,18 +260,32 @@ def discover_clusters():
         pid, user, args = parts
         if not pid.isdigit():
             continue
-        cluster = parse_postmaster(user, args, pid=pid)
+        processes.append((pid, user, args))
+    return processes
+
+def postgres_running():
+    """Return True if the process list contains a PostgreSQL server"""
+    return any(is_postgres_server(args) for _pid, _user, args in list_processes())
+
+def discover_clusters():
+    """Return running PostgreSQL clusters from the process list"""
+    clusters = []
+    seen = set()
+    used_names = set()
+    for pid, user, args in list_processes():
+        cluster = parse_postgres_server(user, args, pid=pid)
         if not cluster:
             continue
         key = cluster['datadir']
         if key in seen:
             continue
         seen.add(key)
-        port, host = read_postmaster_pid(cluster['datadir'])
+        port, host = read_pidfile(cluster['datadir'])
         if port:
             cluster['port'] = port
         if host:
             cluster['host'] = host
+        cluster['name'] = unique_archive_name(f'cluster_{cluster["port"]}', used_names, 'cluster')
         clusters.append(cluster)
     return clusters
 
@@ -260,16 +319,6 @@ def cluster_config_paths(cluster):
         add_config_path(paths, seen, os.path.join(datadir, 'postgresql.auto.conf'))
     return paths
 
-def discover_config_files(clusters):
-    """Return PostgreSQL config files from discovered cluster data directories"""
-    paths = []
-    seen = set()
-
-    for cluster in clusters:
-        for path in cluster_config_paths(cluster):
-            add_config_path(paths, seen, path)
-
-    return paths
 
 def run_as_user(user, argv, timeout=60):
     """Run argv as the given OS user with a minimal environment"""
@@ -441,7 +490,7 @@ def queue_sql_scripts(args, rootqueue, cluster, scripts, dbname, prefix, skip):
         result.name = f'{prefix}/{tag}.jsonp'
         rootqueue.put(result, timeout=ROOTQUEUE_TIMEOUT)
 
-def queue_cluster_sql(args, progress, rootqueue, cluster, collected):
+def queue_cluster_sql(args, progress, rootqueue, cluster):
     """Connect to one cluster, collect live config paths, and run packaged SQL files"""
     cluster_db, _probe = choose_cluster_database(cluster)
     show_sql = "SELECT name, setting FROM pg_settings WHERE name IN ('config_file', 'hba_file', 'ident_file', 'data_directory') ORDER BY name"
@@ -451,9 +500,10 @@ def queue_cluster_sql(args, progress, rootqueue, cluster, collected):
 
     if show.info.get('status') == 'OK':
         for path in settings_paths_from_sql(show.data):
-            if path not in collected and os.path.isfile(path):
-                collected.add(path)
-                queue_postgres_file(path, progress, rootqueue)
+            path = os.path.abspath(path)
+            if path not in cluster['collected'] and os.path.isfile(path):
+                cluster['collected'].add(path)
+                queue_postgres_file(path, cluster, progress, rootqueue)
 
     skip = skip_sql_scripts(args)
     queue_sql_scripts(args, rootqueue, cluster, postgres_config['sql_cluster'], cluster_db, f'postgres/{cluster["name"]}/sql', skip)
@@ -478,13 +528,11 @@ def queue_postgres_root(args, rootqueue):
 
     progress = Progress(args)
     clusters = discover_clusters()
-    collected = set()
-
-    for path in discover_config_files(clusters):
-        collected.add(path)
-        queue_postgres_file(path, progress, rootqueue)
 
     for cluster in clusters:
-        queue_cluster_sql(args, progress, rootqueue, cluster, collected)
+        for path in cluster_config_paths(cluster):
+            cluster['collected'].add(path)
+            queue_postgres_file(path, cluster, progress, rootqueue)
+        queue_cluster_sql(args, progress, rootqueue, cluster)
 
     progress.clear()
