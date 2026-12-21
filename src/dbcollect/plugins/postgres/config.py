@@ -21,6 +21,8 @@ postgres_config = {
         'stat_database.sql',
         'shared_buffers.sql',
         'replication.sql',
+        'pg_file_settings.sql',
+        'pg_hba_file_rules.sql',
     ],
     'sql_database': [
         'extensions.sql',
