@@ -7,7 +7,7 @@ License: GPLv3+
 import os, re, grp, errno, logging, pwd
 from subprocess import Popen, PIPE
 
-from lib.compat import Progress, execute, TimeoutExpired, get_pkg_resource, write_file, strerror
+from lib.compat import Progress, TimeoutExpired, get_pkg_resource, write_file, strerror
 from lib.config import ROOTQUEUE_TIMEOUT
 from lib.jsonplus import JSONPlus, JSONPlusCommand, JSONPlusFile
 from plugins.postgres.config import postgres_config
@@ -238,20 +238,44 @@ def read_pidfile(datadir):
     host = lines[4] if len(lines) > 4 and lines[4] else None
     return port, host
 
-def list_processes():
-    """Return pid, user, and args tuples from the process list"""
+def read_proc_cmdline(pid):
+    """Return the process command line from /proc/<pid>/cmdline, or None"""
     try:
-        ps_out = execute('ps -eo pid,user,args')
+        with open(f'/proc/{pid}/cmdline', 'rb') as handle:
+            data = handle.read()
+    except OSError:
+        return None
+
+    if not data:
+        return None
+    parts = [part.decode('utf-8', errors='replace') for part in data.split(b'\0') if part]
+    return ' '.join(parts) or None
+
+def proc_username(pid):
+    """Return the owner name of /proc/<pid>, or the numeric uid"""
+    try:
+        uid = os.stat(f'/proc/{pid}').st_uid
+    except OSError:
+        return None
+    try:
+        return pwd.getpwuid(uid).pw_name
+    except KeyError:
+        return str(uid)
+
+def list_processes():
+    """Return pid, user, and args tuples from /proc"""
+    try:
+        names = os.listdir('/proc')
     except OSError:
         return []
 
     processes = []
-    for line in ps_out.stdout.splitlines():
-        parts = line.split(None, 2)
-        if len(parts) != 3:
-            continue
-        pid, user, args = parts
+    for pid in names:
         if not pid.isdigit():
+            continue
+        args = read_proc_cmdline(pid)
+        user = proc_username(pid)
+        if not args or not user:
             continue
         processes.append((pid, user, args))
     return processes
