@@ -1,0 +1,23 @@
+---
+description: Disable Python bytecode writes when testing this repo
+alwaysApply: true
+---
+
+# No bytecode when testing
+
+When running, importing, or syntax-checking Python from this repo, disable bytecode writes so `__pycache__` is not created in the source tree. Root-owned `.pyc` files block `scripts/mkapp`.
+
+- Use `python3 -B` for every interpreter invocation, including `sudo`.
+- Pass `-B` on the command line. Do not rely on `PYTHONDONTWRITEBYTECODE` surviving `sudo`.
+- Import and execute with `-B`. Skip `python3 -m py_compile` and `compileall`; those write `.pyc` files even with `-B`.
+
+```bash
+# ✅ GOOD
+python3 -B -c "from plugins.postgres.collect import discover_clusters"
+sudo python3 -B -c "from plugins.postgres.collect import queue_postgres_root"
+sudo PYTHONPATH=src/dbcollect python3 -B -
+
+# ❌ BAD
+python3 -m py_compile src/dbcollect/plugins/postgres/collect.py
+sudo PYTHONPATH=src/dbcollect python3 -
+```
