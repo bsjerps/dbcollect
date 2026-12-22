@@ -13,7 +13,7 @@ from lib.config import WORKQUEUE_TIMEOUT, DBCOLLECT_LOG, versioninfo
 from lib.log import logfile_handler
 from lib.errors import CustomException, Errors, DBCollectFailed, DBWorkerFailed
 from lib.user import drop_user, username, get_user
-from lib.jsonfile import JSONPlusMeta
+from lib.jsonplus import JSONPlusMeta
 from lib.archive import Archive
 
 from modules.rootworker import root_worker

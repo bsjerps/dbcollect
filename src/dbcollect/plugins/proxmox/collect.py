@@ -8,7 +8,7 @@ import os, glob, logging
 
 from lib.compat import Progress
 from lib.config import ROOTQUEUE_TIMEOUT
-from lib.jsonfile import JSONPlusCommand, JSONPlusFile
+from lib.jsonplus import JSONPlusCommand, JSONPlusFile
 from plugins.proxmox.config import proxmox_config
 
 def queue_proxmox_file(path, progress, rootqueue):

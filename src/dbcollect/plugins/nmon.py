@@ -8,7 +8,7 @@ import os, logging
 
 from lib.errors import Errors
 from lib.compat import listdir
-from lib.jsonfile import JSONPlusDirectories
+from lib.jsonplus import JSONPlusDirectories
 from plugins.base import Plugin
 
 def nmon_info(archive, args):

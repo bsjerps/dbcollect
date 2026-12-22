@@ -1,5 +1,5 @@
 """
-jsonfile.py - Data file formatting for dbcollect
+jsonplus.py - Data file formatting for dbcollect
 Copyright (c) 2025 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """

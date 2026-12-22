@@ -9,7 +9,7 @@ from queue import Empty, Full
 
 from lib.errors import Errors, SQLError, SQLTimeout
 from lib.compat import Progress, load_file, get_pkg_resource
-from lib.jsonfile import JSONPlus
+from lib.jsonplus import JSONPlus
 from lib.log import exception_handler
 from plugins.oracle.config import dbinfo_config
 

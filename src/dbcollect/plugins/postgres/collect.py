@@ -9,7 +9,7 @@ from subprocess import Popen, PIPE
 
 from lib.compat import Progress, execute, TimeoutExpired, get_pkg_resource, write_file, strerror
 from lib.config import ROOTQUEUE_TIMEOUT
-from lib.jsonfile import JSONPlus, JSONPlusCommand, JSONPlusFile
+from lib.jsonplus import JSONPlus, JSONPlusCommand, JSONPlusFile
 from plugins.postgres.config import postgres_config
 
 CONFIG_NAMES = (

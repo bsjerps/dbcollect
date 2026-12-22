@@ -9,7 +9,7 @@ import logging, argparse
 
 from lib.config import versioninfo
 from lib.errors import ErrorHelp, DBWorkerFailed, CustomException
-from lib.jsonfile import buildinfo
+from lib.jsonplus import buildinfo
 from modules.collector import collect_wrapper
 from modules.updater import update
 from modules.tools import cleanup_archives, run_sql, completions

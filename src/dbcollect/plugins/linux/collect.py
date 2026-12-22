@@ -11,7 +11,7 @@ import os, re, stat, logging
 from lib.config import ROOTQUEUE_TIMEOUT
 from lib.errors import Errors, CustomException
 from lib.user import getuser, getgroup
-from lib.jsonfile import JSONPlus, JSONPlusDirectories, JSONPlusCommand, JSONPlusFile
+from lib.jsonplus import JSONPlus, JSONPlusDirectories, JSONPlusCommand, JSONPlusFile
 from lib.compat import Progress, load_file, execute, listdir
 from plugins.linux.config import linux_config
 

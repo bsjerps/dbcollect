@@ -8,7 +8,7 @@ import os, re, glob, json, logging
 
 from lib.compat import Progress, execute, TimeoutExpired
 from lib.config import ROOTQUEUE_TIMEOUT
-from lib.jsonfile import JSONPlusCommand, JSONPlusFile
+from lib.jsonplus import JSONPlusCommand, JSONPlusFile
 from plugins.docker.config import docker_config
 
 SAFE_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]*$')

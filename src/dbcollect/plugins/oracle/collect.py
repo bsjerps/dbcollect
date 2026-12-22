@@ -10,7 +10,7 @@ from multiprocessing import Process
 from queue import Empty
 
 from lib.errors import Errors, CustomException, SQLPlusError, SQLTimeout
-from lib.jsonfile import JSONPlusCommand
+from lib.jsonplus import JSONPlusCommand
 from lib.compat import Progress
 from plugins.oracle.detect import get_instances
 from plugins.oracle.multiproc import Shared, Tempdir

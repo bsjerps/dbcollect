@@ -11,7 +11,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from lib.compat import strerror
 from lib.config import versioninfo
 from lib.errors import Errors, CustomException
-from lib.jsonfile import JSONPlus
+from lib.jsonplus import JSONPlus
 
 class Archive():
     """
