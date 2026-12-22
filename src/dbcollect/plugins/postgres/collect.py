@@ -12,12 +12,6 @@ from lib.config import ROOTQUEUE_TIMEOUT
 from lib.jsonplus import JSONPlus, JSONPlusCommand, JSONPlusFile
 from plugins.postgres.config import postgres_config
 
-CONFIG_NAMES = (
-    'pg_hba.conf',
-    'pg_ident.conf',
-    'postgresql.conf',
-    'postgresql.auto.conf',
-)
 SAFE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$')
 POSTGRES_RE = re.compile(r'^(?P<bin>\S*postgres)(?:\s|$)')
 CHILD_TITLE_RE = re.compile(r'^postgres:')
@@ -229,7 +223,6 @@ def parse_postgres_server(user, args, pid=None, environ_pgdata=None):
         'port': port,
         'host': host,
         'config_names': set(),
-        'collected': set(),
     }
 
 def read_pidfile(datadir):
@@ -289,35 +282,12 @@ def discover_clusters():
         clusters.append(cluster)
     return clusters
 
-def add_config_path(paths, seen, path):
-    """Record a config file path if it is new"""
-    if not path:
-        return
-    path = os.path.abspath(path)
-    if path in seen:
-        return
-    seen.add(path)
-    paths.append(path)
-
 def cluster_config_paths(cluster):
-    """Return the four requested config files for one cluster"""
-    paths = []
-    seen = set()
+    """Return the requested config files from the cluster data directory"""
     datadir = cluster.get('datadir')
-    config_file = cluster.get('config_file')
-    config_dir = os.path.dirname(config_file) if config_file else datadir
-
-    if config_file:
-        add_config_path(paths, seen, config_file)
-    if config_dir:
-        for name in ('pg_hba.conf', 'pg_ident.conf', 'postgresql.conf'):
-            add_config_path(paths, seen, os.path.join(config_dir, name))
-    elif datadir:
-        for name in ('pg_hba.conf', 'pg_ident.conf', 'postgresql.conf'):
-            add_config_path(paths, seen, os.path.join(datadir, name))
-    if datadir:
-        add_config_path(paths, seen, os.path.join(datadir, 'postgresql.auto.conf'))
-    return paths
+    if not datadir:
+        return []
+    return [os.path.join(datadir, name) for name in postgres_config['files']]
 
 
 def run_as_user(user, argv, timeout=60):
@@ -397,30 +367,6 @@ def run_psql(cluster, extra, timeout=60, dbname='postgres'):
         missing = e.errno == errno.ENOENT
         return jsonplus_command(user, command, '', strerror(e.errno), None, status='ERROR', missing=missing, dbname=dbname)
 
-def settings_paths_from_sql(output):
-    """Parse SHOW/pg_settings path output into config file paths"""
-    paths = []
-    mapping = {}
-    for line in (output or '').splitlines():
-        if '|' in line:
-            name, _, value = line.partition('|')
-        else:
-            parts = line.split(None, 1)
-            if len(parts) != 2:
-                continue
-            name, value = parts
-        mapping[name.strip()] = value.strip()
-
-    for key in ('config_file', 'hba_file', 'ident_file'):
-        if mapping.get(key):
-            paths.append(mapping[key])
-    datadir = mapping.get('data_directory')
-    if datadir:
-        paths.append(os.path.join(datadir, 'postgresql.auto.conf'))
-        for name in CONFIG_NAMES:
-            paths.append(os.path.join(datadir, name))
-    return paths
-
 def skip_sql_scripts(args):
     """Return the set of SQL script names requested by --skip-sql"""
     if not args.skip_sql:
@@ -490,20 +436,13 @@ def queue_sql_scripts(args, rootqueue, cluster, scripts, dbname, prefix, skip):
         result.name = f'{prefix}/{tag}.jsonp'
         rootqueue.put(result, timeout=ROOTQUEUE_TIMEOUT)
 
-def queue_cluster_sql(args, progress, rootqueue, cluster):
-    """Connect to one cluster, collect live config paths, and run packaged SQL files"""
+def queue_cluster_sql(args, rootqueue, cluster):
+    """Connect to one cluster and run packaged SQL files"""
     cluster_db, _probe = choose_cluster_database(cluster)
     show_sql = "SELECT name, setting FROM pg_settings WHERE name IN ('config_file', 'hba_file', 'ident_file', 'data_directory') ORDER BY name"
     show = run_psql(cluster, ['-At', '-F', '|', '-c', show_sql], dbname=cluster_db)
     show.name = f'postgres/{cluster["name"]}/sql/file_settings.jsonp'
     rootqueue.put(show, timeout=ROOTQUEUE_TIMEOUT)
-
-    if show.info.get('status') == 'OK':
-        for path in settings_paths_from_sql(show.data):
-            path = os.path.abspath(path)
-            if path not in cluster['collected'] and os.path.isfile(path):
-                cluster['collected'].add(path)
-                queue_postgres_file(path, cluster, progress, rootqueue)
 
     skip = skip_sql_scripts(args)
     queue_sql_scripts(args, rootqueue, cluster, postgres_config['sql_cluster'], cluster_db, f'postgres/{cluster["name"]}/sql', skip)
@@ -531,8 +470,7 @@ def queue_postgres_root(args, rootqueue):
 
     for cluster in clusters:
         for path in cluster_config_paths(cluster):
-            cluster['collected'].add(path)
             queue_postgres_file(path, cluster, progress, rootqueue)
-        queue_cluster_sql(args, progress, rootqueue, cluster)
+        queue_cluster_sql(args, rootqueue, cluster)
 
     progress.clear()

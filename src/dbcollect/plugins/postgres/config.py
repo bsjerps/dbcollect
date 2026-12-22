@@ -30,4 +30,10 @@ postgres_config = {
         'tablesizes.sql',
         'toast.sql',
     ],
+    'files': [
+        'pg_hba.conf',
+        'pg_ident.conf',
+        'postgresql.conf',
+        'postgresql.auto.conf',
+    ],
 }
