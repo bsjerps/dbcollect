@@ -191,10 +191,13 @@ class JSONPlusFile(JSONPlus):
         self.info['mediatype'] = 'flatfile'
         self.info['format']    = 'raw'
         self.info['path']      = path
+        self.missing = False
 
         if not os.path.isfile(path):
             logging.debug('%s: No such file or directory', path)
             self.info['status'] = 'Nonexistent'
+            self.errors = 'No such file or directory'
+            self.missing = True
             return
 
         try:

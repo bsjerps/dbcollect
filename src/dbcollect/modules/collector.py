@@ -104,9 +104,11 @@ def get_root_tasks(archive, exchange):
             if obj is None:
                 break
 
+            plugin = obj.name.split('/', 1)[0]
             if obj.info.get('mediatype') == 'command':
-                plugin = obj.name.split('/', 1)[0]
                 archive.store_command(plugin, obj.name, obj)
+            elif obj.info.get('mediatype') == 'flatfile':
+                archive.store_file(plugin, obj.name, obj)
             else:
                 archive.writestr(obj.name, obj.jsonp())
 

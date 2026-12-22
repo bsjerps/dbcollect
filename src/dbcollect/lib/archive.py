@@ -8,9 +8,10 @@ import os, logging
 from datetime import datetime
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from lib.compat import strerror, dump_json
+from lib.compat import strerror
 from lib.config import versioninfo
 from lib.errors import Errors, CustomException
+from lib.jsonfile import JSONPlus
 
 class Archive():
     """
@@ -29,6 +30,7 @@ class Archive():
 
         self.zip = ZipFile(self.path,'w', ZIP_DEFLATED, allowZip64=True)
         self.missing_commands = {}
+        self.missing_files = {}
 
         comment = f'dbcollect version={versioninfo["version"]} hostname={self.prefix}'
         self.zip.comment = comment.encode('utf-8')
@@ -101,11 +103,31 @@ class Archive():
         self.writestr(tag, result.jsonp())
         return True
 
+    def record_missing_file(self, plugin, path, error):
+        """Record a file that could not be collected because it was not found"""
+        entries = self.missing_files.setdefault(plugin, [])
+        if any(entry['path'] == path for entry in entries):
+            return
+        entries.append({
+            'path': path,
+            'error': error,
+        })
+
+    def store_file(self, plugin, tag, result):
+        """Write a file jsonp file, or record a missing file for plugin status"""
+        if getattr(result, 'missing', False) or result.info.get('status') == 'Nonexistent':
+            logging.debug('File not found for plugin %s: %s', plugin, result.info.get('path'))
+            self.record_missing_file(plugin, result.info.get('path'), result.errors or 'No such file or directory')
+            return False
+        self.writestr(tag, result.jsonp())
+        return True
+
     def write_plugin_status(self):
-        """Write per-plugin status.json files for commands that were not found"""
-        for plugin, commands in sorted(self.missing_commands.items()):
-            payload = {
-                'plugin': plugin,
-                'failed_commands': commands,
-            }
-            self.writestr(f'{plugin}/status.json', dump_json(payload) + '\n')
+        """Write per-plugin status.json files for commands and files that were not found"""
+        plugins = sorted(set(self.missing_commands) | set(self.missing_files))
+        for plugin in plugins:
+            status = JSONPlus()
+            status.set('plugin', plugin)
+            status.set('failed_commands', self.missing_commands.get(plugin, []))
+            status.set('failed_files', self.missing_files.get(plugin, []))
+            self.writestr(f'{plugin}/status.json', status.dump())

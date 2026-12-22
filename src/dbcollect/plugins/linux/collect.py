@@ -230,7 +230,7 @@ def get_linux_files(args, archive):
     progress = Progress(args)
     for file in linux_config['files']:
         df = JSONPlusFile(progress=progress, path=file)
-        archive.writestr('linux' + file + '.jsonp', df.jsonp())
+        archive.store_file('linux', 'linux' + file + '.jsonp', df)
 
 def get_linux_udev(args, archive):
     """Get udev rules files"""
@@ -240,7 +240,7 @@ def get_linux_udev(args, archive):
         path = os.path.join('/etc/udev/rules.d/', file)
         if os.path.isfile(path) and file.endswith('.rules'):
             df = JSONPlusFile(path=path, progress=progress)
-            archive.writestr('linux' + path + '.jsonp', df.jsonp())
+            archive.store_file('linux', 'linux' + path + '.jsonp', df)
 
 def is_linux_systemd_file(path):
     """Return True if path is a custom systemd unit or a drop-in override"""
@@ -263,7 +263,7 @@ def get_linux_systemd(args, archive):
             path = os.path.join(root, file)
             if is_linux_systemd_file(path):
                 df = JSONPlusFile(path=path, progress=progress)
-                archive.writestr('linux' + path + '.jsonp', df.jsonp())
+                archive.store_file('linux', 'linux' + path + '.jsonp', df)
 
 def linux_info(archive, args):
     """Collect Linux OS, command, file, udev, systemd, and SAR data"""
