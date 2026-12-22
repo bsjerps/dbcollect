@@ -4,7 +4,7 @@ Copyright (c) 2026 - Bart Sjerps <bart@dirty-cache.com>
 License: GPLv3+
 """
 
-import os, re, grp, errno, logging, pwd
+import os, re, grp, errno, logging, pwd, time
 from subprocess import Popen, PIPE
 
 from lib.compat import Progress, TimeoutExpired, get_pkg_resource, write_file, strerror
@@ -303,8 +303,22 @@ def discover_clusters():
         if host:
             cluster['host'] = host
         cluster['name'] = unique_archive_name(f'cluster_{cluster["port"]}', used_names, 'cluster')
+        cluster['meta'] = cluster_meta(cluster)
         clusters.append(cluster)
     return clusters
+
+def cluster_meta(cluster):
+    """Return serializable PostgreSQL cluster metadata for pginfo reports"""
+    return {
+        'name': cluster.get('name'),
+        'port': cluster.get('port'),
+        'host': cluster.get('host'),
+        'datadir': cluster.get('datadir'),
+        'config_file': cluster.get('config_file'),
+        'bindir': cluster.get('bindir'),
+        'user': cluster.get('user'),
+        'pid': cluster.get('pid'),
+    }
 
 def cluster_config_paths(cluster):
     """Return the requested config files from the cluster data directory"""
@@ -354,42 +368,66 @@ def psql_argv(cluster, extra, dbname='postgres'):
     argv.extend(extra)
     return argv
 
-def jsonplus_command(user, command, stdout, stderr, returncode, status=None, missing=False, dbname=None):
-    """Build a JSONPlus command result from captured process output"""
-    jp = JSONPlus()
-    jp.info['mediatype'] = 'command'
-    jp.info['format'] = 'text'
-    jp.info['command'] = command
-    jp.info['user'] = user
-    jp.info['returncode'] = returncode
-    if dbname:
-        jp.info['database'] = dbname
-    jp.data = stdout or ''
-    jp.errors = stderr or ''
+class JSONPlusPGInfo(JSONPlus):
+    """Create a PostgreSQL psql report"""
+    def __init__(self, cluster, data='', errors=None, **kwargs):
+        super().__init__()
+        self.info['mediatype'] = 'pginfo'
+        self.info['format'] = 'psql'
+        self.info['postgres'] = cluster.get('meta') or cluster_meta(cluster)
+        self.info['psql'] = kwargs
+        self.data = data or ''
+        self.errors = errors
+        self.missing = False
+
+        status = kwargs.get('status')
+        returncode = kwargs.get('returncode')
+        if status:
+            self.info['status'] = status
+        elif returncode:
+            self.info['status'] = 'FAILED'
+        else:
+            self.info['status'] = 'OK'
+
+def jsonplus_pginfo(cluster, stdout, stderr, returncode, status=None, missing=False, dbname=None, script=None, elapsed=None, command=None, user=None):
+    """Build a pginfo result from captured psql output"""
+    if status is None:
+        status = 'FAILED' if returncode else 'OK'
+    jp = JSONPlusPGInfo(
+        cluster,
+        data=stdout,
+        errors=stderr,
+        script=script,
+        database=dbname,
+        elapsed=elapsed,
+        status=status,
+        returncode=returncode,
+        command=command,
+        user=user or cluster.get('user') or 'postgres',
+    )
     jp.missing = missing
-    if status:
-        jp.info['status'] = status
-    elif returncode:
-        jp.info['status'] = 'FAILED'
-    else:
-        jp.info['status'] = 'OK'
     return jp
 
-def run_psql(cluster, extra, timeout=60, dbname='postgres'):
+def run_psql(cluster, extra, timeout=60, dbname='postgres', script=None):
     """Run psql for a cluster database as the database OS user"""
     argv = psql_argv(cluster, extra, dbname=dbname)
     command = ' '.join(argv)
     user = cluster.get('user') or 'postgres'
+    start = time.time()
     try:
         stdout, stderr, returncode = run_as_user(user, argv, timeout=timeout)
-        return jsonplus_command(user, command, stdout, stderr, returncode, dbname=dbname)
+        elapsed = round(time.time() - start, 2)
+        return jsonplus_pginfo(cluster, stdout, stderr, returncode, dbname=dbname, script=script, elapsed=elapsed, command=command, user=user)
     except TimeoutExpired as e:
-        return jsonplus_command(user, command, '', str(e), None, status='TIMEOUT', dbname=dbname)
+        elapsed = round(time.time() - start, 2)
+        return jsonplus_pginfo(cluster, '', str(e), None, status='TIMEOUT', dbname=dbname, script=script, elapsed=elapsed, command=command, user=user)
     except KeyError:
-        return jsonplus_command(user, command, '', f'Unknown user {user}', None, status='ERROR', dbname=dbname)
+        elapsed = round(time.time() - start, 2)
+        return jsonplus_pginfo(cluster, '', f'Unknown user {user}', None, status='ERROR', dbname=dbname, script=script, elapsed=elapsed, command=command, user=user)
     except OSError as e:
+        elapsed = round(time.time() - start, 2)
         missing = e.errno == errno.ENOENT
-        return jsonplus_command(user, command, '', strerror(e.errno), None, status='ERROR', missing=missing, dbname=dbname)
+        return jsonplus_pginfo(cluster, '', strerror(e.errno), None, status='ERROR', missing=missing, dbname=dbname, script=script, elapsed=elapsed, command=command, user=user)
 
 def skip_sql_scripts(args):
     """Return the set of SQL script names requested by --skip-sql"""
@@ -417,7 +455,7 @@ def parse_database_list(output):
 def list_connectable_databases(cluster, dbname):
     """List databases that allow connections, using the given maintenance database"""
     list_sql = 'SELECT datname FROM pg_database WHERE datallowconn ORDER BY datname'
-    result = run_psql(cluster, ['-At', '-c', list_sql], dbname=dbname)
+    result = run_psql(cluster, ['-At', '-c', list_sql], dbname=dbname, script='databases_connectable')
     if result.info.get('status') != 'OK':
         return result, []
     return result, parse_database_list(result.data)
@@ -425,7 +463,7 @@ def list_connectable_databases(cluster, dbname):
 def choose_cluster_database(cluster):
     """Return a database name that accepts connections, preferring postgres"""
     for dbname in ('postgres', 'template1'):
-        probe = run_psql(cluster, ['-At', '-c', 'SELECT 1'], dbname=dbname)
+        probe = run_psql(cluster, ['-At', '-c', 'SELECT 1'], dbname=dbname, script='connect')
         if probe.info.get('status') == 'OK':
             return dbname, probe
     return 'postgres', probe
@@ -438,10 +476,10 @@ def run_sql_script(args, cluster, script, dbname):
         sql = get_pkg_resource('plugins.postgres.sql', script)
         write_file(sqlpath, sql if sql.endswith('\n') else sql + '\n')
         os.chmod(sqlpath, 0o644)
-        result = run_psql(cluster, ['-f', sqlpath], dbname=dbname)
+        result = run_psql(cluster, ['-f', sqlpath], dbname=dbname, script=script)
     except Exception as e: # pylint: disable=broad-exception-caught
         logging.exception('PostgreSQL script %s failed: %s', script, e)
-        result = jsonplus_command(cluster.get('user') or 'postgres', script, '', str(e), None, status='ERROR', dbname=dbname)
+        result = jsonplus_pginfo(cluster, '', str(e), None, status='ERROR', dbname=dbname, script=script)
     finally:
         try:
             os.unlink(sqlpath)
@@ -464,7 +502,7 @@ def queue_cluster_sql(args, rootqueue, cluster):
     """Connect to one cluster and run packaged SQL files"""
     cluster_db, _probe = choose_cluster_database(cluster)
     show_sql = "SELECT name, setting FROM pg_settings WHERE name IN ('config_file', 'hba_file', 'ident_file', 'data_directory') ORDER BY name"
-    show = run_psql(cluster, ['-At', '-F', '|', '-c', show_sql], dbname=cluster_db)
+    show = run_psql(cluster, ['-At', '-F', '|', '-c', show_sql], dbname=cluster_db, script='file_settings')
     show.name = f'postgres/{cluster["name"]}/sql/file_settings.jsonp'
     rootqueue.put(show, timeout=ROOTQUEUE_TIMEOUT)
 
