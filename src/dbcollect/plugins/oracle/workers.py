@@ -9,9 +9,27 @@ from queue import Empty, Full
 
 from lib.errors import Errors, SQLError, SQLTimeout
 from lib.compat import Progress, load_file, get_pkg_resource
-from lib.jsonfile import JSONPlusDBInfo
+from lib.jsonfile import JSONPlus
 from lib.log import exception_handler
 from plugins.oracle.config import dbinfo_config
+
+class JSONPlusDBInfo(JSONPlus):
+    """Create a dbinfo report"""
+    def __init__(self, instance, path, **kwargs):
+        super().__init__()
+        self.info['mediatype'] = 'dbinfo'
+        self.info['format']    = 'sqlplus'
+        self.info['oracle']    = instance.meta
+        self.info['sqlplus']   = kwargs
+
+        try:
+            self.data = load_file(path)
+            self.info['status'] = 'OK'
+            os.unlink(path)
+
+        except Exception: # pylint: disable=broad-exception-caught
+            self.info['status'] = 'ERROR'
+            self.errors = 'Data not available'
 
 class Session():
     """SQL*Plus worker session"""

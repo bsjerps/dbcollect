@@ -218,24 +218,6 @@ class JSONPlusFile(JSONPlus):
             self.info['status'] = 'CRITICAL'
             logging.critical(Errors.E015, path, e)
 
-class JSONPlusDBInfo(JSONPlus):
-    """Create a dbinfo report"""
-    def __init__(self, instance, path, **kwargs):
-        super().__init__()
-        self.info['mediatype'] = 'dbinfo'
-        self.info['format']    = 'sqlplus'
-        self.info['oracle']    = instance.meta
-        self.info['sqlplus']   = kwargs
-
-        try:
-            self.data = load_file(path)
-            self.info['status'] = 'OK'
-            os.unlink(path)
-
-        except Exception: # pylint: disable=broad-exception-caught
-            self.info['status'] = 'ERROR'
-            self.errors = 'Data not available'
-
 class JSONPlusDirectories(JSONPlus):
     """Report contents of given directories"""
     def __init__(self, *dirs):
