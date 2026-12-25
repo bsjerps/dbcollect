@@ -12,7 +12,7 @@ class PostgresPlugin(Plugin):
     name = 'postgres'
 
     def detect(self, args):
-        """Return True if a PostgreSQL server process is running"""
+        """Return True if a native PostgreSQL server process is running"""
         return postgres_running()
 
     def collect(self, archive, args):

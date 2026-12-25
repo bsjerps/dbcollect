@@ -262,16 +262,42 @@ def proc_username(pid):
     except KeyError:
         return str(uid)
 
+def read_nspid(pid):
+    """Return NSpid values from /proc/<pid>/status, or None"""
+    try:
+        with open(f'/proc/{pid}/status', encoding='utf-8', errors='replace') as handle:
+            for line in handle:
+                if line.startswith('NSpid:'):
+                    values = line.split()[1:]
+                    return values or None
+    except OSError:
+        return None
+    return None
+
+def is_native_process(pid, collector_nspid=None):
+    """Return True if pid is in the collector PID namespace"""
+    nspid = read_nspid(pid)
+    if not nspid:
+        return True
+    if collector_nspid is None:
+        collector_nspid = read_nspid('self')
+    if not collector_nspid:
+        return True
+    return len(nspid) == len(collector_nspid)
+
 def list_processes():
-    """Return pid, user, and args tuples from /proc"""
+    """Return pid, user, and args tuples for native processes from /proc"""
     try:
         names = os.listdir('/proc')
     except OSError:
         return []
 
+    collector_nspid = read_nspid('self')
     processes = []
     for pid in names:
         if not pid.isdigit():
+            continue
+        if not is_native_process(pid, collector_nspid):
             continue
         args = read_proc_cmdline(pid)
         user = proc_username(pid)
@@ -281,7 +307,7 @@ def list_processes():
     return processes
 
 def postgres_running():
-    """Return True if the process list contains a PostgreSQL server"""
+    """Return True if the process list contains a native PostgreSQL server"""
     return any(is_postgres_server(args) for _pid, _user, args in list_processes())
 
 def discover_clusters():
